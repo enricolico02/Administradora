@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Adicionar Contrato</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #0a3d62;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: #0a3d62;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        input, select {
+            padding: 8px;
+            margin-top: 4px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        .checkbox-group {
+            margin-top: 8px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        button {
+            margin-top: 20px;
+            background-color: #0a3d62;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #074074;
+        }
+
+        .btn-voltar {
+            display: inline-block;
+            margin-bottom: 20px;
+            text-decoration: none;
+            background-color: #0a3d62;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Adicionar Contrato</h1>
+</header>
+
+<div class="container">
+
+    <a href="{% url 'lista_contratos' %}" class="btn-voltar">← Voltar para lista de contratos</a>
+
+    <h2>Novo Contrato</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <label for="id_cliente">Cliente (proprietário)</label>
+        {{ form.cliente }}
+
+        <label for="id_imovel">Imóvel</label>
+        {{ form.imovel }}
+
+        <label for="id_inquilino">Locatário</label>
+        {{ form.inquilino }}
+
+        <label for="id_valor_aluguel">Valor do Aluguel</label>
+        {{ form.valor_aluguel }}
+
+        <label for="id_multa">Multa (%)</label>
+        {{ form.multa }}
+
+        <label for="id_taxa_administracao">Taxa de Administração (%)</label>
+        {{ form.taxa_administracao }}
+
+        <label for="id_dia_vencimento">Dia de Vencimento</label>
+        {{ form.dia_vencimento }}
+
+        <label for="id_data_inicio">Data de Início</label>
+        {{ form.data_inicio }}
+
+        <label for="id_data_fim">Data de Fim</label>
+        {{ form.data_fim }}
+
+        <label>Garantias</label>
+        <div class="checkbox-group">
+            {{ form.garantias }}
+        </div>
+
+        <label for="id_indice_reajuste">Índice de Reajuste</label>
+        {{ form.indice_reajuste }}
+
+        <button type="submit">Salvar Contrato</button>
+    </form>
+</div>
+
+#SCRIPT PARA LISTA IMOVEL
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const clienteSelect = document.getElementById('id_cliente');
+        const imovelSelect = document.getElementById('id_imovel');
+
+        clienteSelect.addEventListener('change', function () {
+            const clienteId = this.value;
+
+            fetch(`/dashboard/ajax/imoveis-por-cliente/?cliente_id=${clienteId}`)
+                .then(response => response.json())
+                .then(data => {
+                    // limpa o select de imóveis
+                    imovelSelect.innerHTML = '';
+
+                    // adiciona opções novas
+                    data.forEach(imovel => {
+                        const option = document.createElement('option');
+                        option.value = imovel.id;
+                        option.text = imovel.endereco;
+                        imovelSelect.appendChild(option);
+                    });
+                });
+        });
+    });
+</script>
+
+
+</body>
+</html>

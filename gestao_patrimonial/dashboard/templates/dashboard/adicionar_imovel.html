@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Adicionar Imóvel</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: #0a3d62;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #0a3d62;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        input, select {
+            padding: 8px;
+            margin-top: 4px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            margin-top: 20px;
+            background-color: #0a3d62;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #074074;
+        }
+        .btn-voltar {
+            display: inline-block;
+            margin-bottom: 20px;
+            text-decoration: none;
+            background-color: #0a3d62;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Adicionar Imóvel</h1>
+    </header>
+    <div class="container">
+        <a href="{% url 'lista_imoveis' %}" class="btn-voltar">← Voltar à lista de imóveis</a>
+        <h2>Novo Imóvel</h2>
+        <form method="post">
+            {% csrf_token %}
+
+
+            <label for="id_cliente">Cliente (Proprietário)</label>
+            {{ form.cliente }}
+
+            <label for="id_tipo">Tipo</label>
+            {{ form.tipo }}
+
+            <label for="id_matriculas">Matrículas</label>
+            {{ form.matriculas }}
+
+            <label for="id_contribuinte">Contribuinte</label>
+            {{ form.contribuinte }}
+
+            <label for="id_cep">CEP</label>
+            {{ form.cep }}
+
+            <label for="id_endereco">Endereço</label>
+            {{ form.endereco }}
+
+            <label for="id_cidade">Cidade</label>
+            {{ form.cidade }}
+
+            <label for="id_estado">Estado</label>
+            {{ form.estado }}
+
+            <label for="id_valor_condominio">Valor do Condomínio</label>
+            {{ form.valor_condominio }}
+
+            <label for="id_valor_iptu">Valor do IPTU</label>
+            {{ form.valor_iptu }}
+
+
+            <button type="submit">Salvar Imóvel</button>
+        </form>
+    </div>
+</body>
+</html>

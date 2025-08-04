@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Detalhes do Inquilino</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #0a3d62;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .container {
+            padding: 30px;
+            max-width: 1000px;
+            margin: auto;
+            background-color: white;
+            border-radius: 8px;
+        }
+
+        .btn-voltar {
+            background-color: #0a3d62;
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .btn-voltar:hover {
+            background-color: #074074;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th, table td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        table th {
+            background-color: #0a3d62;
+            color: white;
+        }
+
+        .cliente-info {
+            margin-bottom: 30px;
+            background-color: #eef1f5;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .cliente-info p {
+            margin: 6px 0;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Detalhes de {{ inquilino.nome }}</h1>
+</header>
+
+<div class="container">
+
+    <a href="{% url 'lista_inquilinos' %}" class="btn-voltar">← Voltar para Locatários</a>
+
+    <div class="cliente-info">
+        <h2>Informações do Locatário</h2>
+        <p><strong>Nome:</strong> {{ inquilino.nome }}</p>
+        <p><strong>RG:</strong> {{ inquilino.rg }}</p>
+        <p><strong>CPF:</strong> {{ inquilino.cpf }}</p>
+        <p><strong>Estado Civil:</strong> {{ inquilino.estado_civil }}</p>
+        <p><strong>Profissão:</strong> {{ inquilino.profissao }}</p>
+        <p><strong>Telefone:</strong> {{ inquilino.telefone }}</p>
+        <p><strong>Email:</strong> {{ inquilino.email }}</p>
+    </div>
+
+    <h2>Imóveis Alugados</h2>
+    {% if contratos %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Tipo</th>
+                    <th>Endereço</th>
+                    <th>Valor do Aluguel</th>
+                    <th>Período</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for contrato in contratos %}
+                <tr>
+                    <td>{{ contrato.imovel.tipo }}</td>
+                    <td>{{ contrato.imovel.endereco }}</td>
+                    <td>R$ {{ contrato.valor_aluguel }}</td>
+                    <td>{{ contrato.data_inicio }} a {{ contrato.data_fim }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>Este locatário não possui contratos ativos.</p>
+    {% endif %}
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Imóveis</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: #0a3d62;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            padding: 30px;
+            max-width: 900px;
+            margin: auto;
+            background-color: white;
+            border-radius: 8px;
+        }
+        .botoes-superiores {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .btn-voltar, .btn-adicionar {
+            background-color: #0a3d62;
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .btn-voltar:hover, .btn-adicionar:hover {
+            background-color: #074074;
+        }
+        form.busca {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        form.busca input[type="text"] {
+            flex: 1;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        form.busca button {
+            padding: 8px 14px;
+            background-color: #0a3d62;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        table th, table td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        table th {
+            background-color: #0a3d62;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Imóveis</h1>
+    </header>
+
+    <div class="container">
+        <div class="botoes-superiores">
+            <a href="{% url 'painel' %}" class="btn-voltar">← Voltar ao painel</a>
+            <a href="{% url 'adicionar_imovel' %}" class="btn-adicionar">+ Adicionar Imóvel</a>
+        </div>
+
+        <form class="busca" method="get">
+            <input type="text" name="q" placeholder="Buscar por cliente ou endereço" value="{{ termo_busca }}">
+            <button type="submit">Buscar</button>
+        </form>
+
+        <h2>Lista de Imóveis</h2>
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Endereço</th>
+                <th>Proprietários</th>
+                <th>Cidade</th>
+                <th>Estado</th>
+            </tr>
+            {% for imovel in imoveis %}
+            <tr>
+    <td><a href="{% url 'detalhes_imovel' imovel.id %}">{{ imovel.id }}</a></td>
+    <td>{{ imovel.endereco }}</td>
+    <td>{{ imovel.cliente.nome }}</td>
+    <td>{{ imovel.cidade }}</td>
+    <td>{{ imovel.estado }}</td>
+</tr>
+            {% empty %}
+            <tr>
+                <td colspan="5">Nenhum imóvel encontrado.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</body>
+</html>

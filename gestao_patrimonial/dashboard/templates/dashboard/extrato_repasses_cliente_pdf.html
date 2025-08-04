@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Extrato de Repasses - {{ cliente.nome }}</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 20mm;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 9px;
+            color: #333;
+            margin: 0;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 1px solid #ccc;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+        }
+        .header-title {
+            font-size: 14px;
+            color: #0a3d62;
+            font-weight: bold;
+        }
+        .sub-title {
+            font-size: 11px;
+            color: #333;
+            margin-top: 3px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        table th, table td {
+            border: 1px solid #ccc;
+            padding: 4px;
+            font-size: 9px;
+            text-align: left;
+        }
+        table th {
+            background-color: #0a3d62;
+            color: white;
+            font-weight: bold;
+        }
+        table td.numeric {
+            text-align: right;
+        }
+        table td.center {
+            text-align: center;
+        }
+        table tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .footer {
+            text-align: center;
+            font-size: 8px;
+            color: #555;
+            margin-top: 20px;
+            border-top: 1px solid #ccc;
+            padding-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="header-title">NOVA ERA PATRIMONIAL</div>
+        <div class="sub-title">Extrato de Repasses - {{ cliente.nome }}</div>
+    </div>
+
+    {% if itens_extrato %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Imóvel</th>
+                    <th>Mês/Ano</th>
+                    <th>Aluguel</th>
+                    <th>Total Despesas</th>
+                    <th>Valor Líquido</th>
+                    <th>Data do Repasse</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in itens_extrato %}
+                    {% with total_despesas=item.iptu|add:item.condominio|add:item.taxa_adm|add:item.despesas_extras %}
+                    <tr>
+                        <td>{{ item.imovel }}</td>
+                        <td class="center">{{ item.mes }}/{{ item.ano }}</td>
+                        <td class="numeric">R$ {{ item.aluguel|floatformat:2 }}</td>
+                        <td class="numeric">R$ {{ total_despesas|floatformat:2 }}</td>
+                        <td class="numeric">R$ {{ item.valor_liquido|floatformat:2 }}</td>
+                        <td class="center">
+                            {% if item.data_repassado %}
+                                {{ item.data_repassado|date:"d/m/Y" }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endwith %}
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>Nenhum repasse realizado para este cliente.</p>
+    {% endif %}
+
+    <div class="footer">
+        Documento gerado em {{ now|date:"d/m/Y H:i" }}
+    </div>
+
+</body>
+</html>

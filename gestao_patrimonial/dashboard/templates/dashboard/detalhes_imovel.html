@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Detalhes do Imóvel</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+        }
+        header {
+            background-color: #0a3d62;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+        }
+        h2 {
+            color: #0a3d62;
+            margin-bottom: 20px;
+        }
+        p {
+            margin: 10px 0;
+        }
+        .btn-voltar {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 16px;
+            background-color: #0a3d62;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+        .btn-voltar:hover {
+            background-color: #074074;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        table th {
+            background-color: #0a3d62;
+            color: white;
+        }
+        table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .form-bloco {
+            background-color: #f0f4f8;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Detalhes do Imóvel</h1>
+    </header>
+
+    {% if messages %}
+    <ul style="list-style: none; padding: 0;">
+        {% for message in messages %}
+            <li style="background: #d9edf7; color: #31708f; padding: 10px; margin-bottom: 10px; border-radius: 4px;">
+                {{ message }}
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
+
+
+    <div class="container">
+        <h2>Imóvel ID: {{ imovel.id }}</h2>
+        <p><strong>Tipo:</strong> {{ imovel.tipo }}</p>
+        <p><strong>Endereço:</strong> {{ imovel.endereco }}</p>
+        <p><strong>Cidade:</strong> {{ imovel.cidade }}</p>
+        <p><strong>Estado:</strong> {{ imovel.estado }}</p>
+        <p><strong>CEP:</strong> {{ imovel.cep }}</p>
+        <p><strong>Matrículas:</strong> {{ imovel.matriculas }}</p>
+        <p><strong>Contribuinte:</strong> {{ imovel.contribuinte }}</p>
+        <p><strong>Valor do Condomínio:</strong> R$ {{ imovel.valor_condominio|floatformat:2 }}</p>
+        <p><strong>Valor do IPTU:</strong> R$ {{ imovel.valor_iptu|floatformat:2 }}</p>
+        <p><strong>Cliente (Proprietário):</strong> {{ imovel.cliente.nome }}</p>
+
+        <h2>📋 Despesas do Imóvel</h2>
+
+        <div class="form-bloco">
+            <h3>Adicionar nova despesa</h3>
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="btn-voltar">💸 Adicionar Despesa</button>
+            </form>
+        </div>
+
+        {% if despesas %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Descrição</th>
+                        <th>Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for despesa in despesas %}
+                        <tr>
+                            <td>{{ despesa.data }}</td>
+                            <td>{{ despesa.descricao }}</td>
+                            <td>R$ {{ despesa.valor|floatformat:2 }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <p><strong>Total de despesas:</strong> R$ {{ total_despesas|default:"(calcule na view)" }}</p>
+        {% else %}
+            <p>Nenhuma despesa registrada para este imóvel.</p>
+        {% endif %}
+
+        <a href="{% url 'lista_imoveis' %}" class="btn-voltar">← Voltar à lista de imóveis</a>
+    </div>
+</body>
+</html>

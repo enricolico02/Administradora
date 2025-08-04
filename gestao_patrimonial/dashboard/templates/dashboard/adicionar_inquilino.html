@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Adicionar Inquilino</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #0a3d62;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: #0a3d62;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        input, select {
+            padding: 8px;
+            margin-top: 4px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        button {
+            margin-top: 20px;
+            background-color: #0a3d62;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #074074;
+        }
+
+        .btn-voltar {
+            display: inline-block;
+            margin-bottom: 20px;
+            text-decoration: none;
+            background-color: #0a3d62;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Adicionar Locatário</h1>
+</header>
+
+<div class="container">
+
+    <a href="{% url 'lista_inquilinos' %}" class="btn-voltar">← Voltar para lista de Locatários</a>
+
+    <h2>Novo Locatário</h2>
+    <form method="post">
+        {% csrf_token %}
+
+        <label for="id_nome">Nome</label>
+        {{ form.nome }}
+
+        <label for="id_rg">RG</label>
+        {{ form.rg }}
+
+        <label for="id_cpf">CPF</label>
+        {{ form.cpf }}
+
+        <label for="id_estado_civil">Estado Civil</label>
+        {{ form.estado_civil }}
+
+        <label for="id_profissao">Profissão</label>
+        {{ form.profissao }}
+
+        <label for="id_telefone">Telefone</label>
+        {{ form.telefone }}
+
+        <label for="id_email">Email</label>
+        {{ form.email }}
+
+        <button type="submit">Salvar</button>
+    </form>
+</div>
+
+</body>
+</html>

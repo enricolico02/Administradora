@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Repasses</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: #0a3d62;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            padding: 30px;
+            max-width: 1100px;
+            margin: auto;
+            background-color: white;
+            border-radius: 8px;
+        }
+        .btn-voltar {
+            background-color: #0a3d62;
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 30px;
+        }
+        .btn-voltar:hover {
+            background-color: #074074;
+        }
+        h2, h3 {
+            color: #0a3d62;
+        }
+
+       .resumo-boxes {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 30px;
+}
+.resumo-card {
+    flex: 0 0 48%;
+    background-color: #ecf0f1;
+    border-left: 6px solid #0a3d62;
+    padding: 14px 16px;
+    border-radius: 6px;
+}
+.resumo-card h4 {
+    margin: 0;
+    color: #34495e;
+    font-size: 14px;
+}
+.resumo-card p {
+    font-size: 18px;
+    margin-top: 8px;
+    font-weight: bold;
+    color: #0a3d62;
+}
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 40px;
+        }
+        table th, table td {
+            padding: 10px;
+            border-bottom: 1px solid #ccc;
+            text-align: left;
+        }
+        table th {
+            background-color: #0a3d62;
+            color: white;
+        }
+        table tbody tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        .negativo {
+            color: red;
+            font-weight: bold;
+        }
+        .negativo::before {
+            content: "⬇️ ";
+        }
+        .total-final {
+            font-weight: bold;
+            font-size: 16px;
+            background-color: #f9f9f9;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Repasses para Clientes</h1>
+</header>
+
+<div class="container">
+    <a href="{% url 'painel' %}" class="btn-voltar">← Voltar ao painel</a>
+<a href="{% url 'historico_repasses' %}" class="btn-voltar" style="margin-left: 10px;"> Ver Histórico de Repasses</a>
+
+    <div class="resumo-boxes">
+        <div class="resumo-card">
+            <h4>Entrada de Caixa (Aluguéis)</h4>
+            <p>R$ {{ entrada_total|floatformat:2 }}</p>
+        </div>
+        <div class="resumo-card">
+            <h4>Saída de Caixa (Repasses)</h4>
+            <p>R$ {{ saida_total|floatformat:2 }}</p>
+        </div>
+    </div>
+
+    <h2>Extrato por Cliente</h2>
+
+    {% if detalhes_repasses %}
+        {% for cliente, dados in detalhes_repasses.items %}
+            <h3>{{ cliente.nome }}</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Contrato</th>
+                        <th>Aluguel</th>
+                        <th>IPTU</th>
+                        <th>Condomínio</th>
+                        <th>Taxa Adm</th>
+                        <th>Despesas Extras</th>
+                        <th>Valor Líquido</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in dados.itens %}
+                        <tr>
+                            <td>#{{ item.contrato_id }}</td>
+                            <td>R$ {{ item.aluguel }}</td>
+                            <td>R$ {{ item.iptu }}</td>
+                            <td>R$ {{ item.condominio }}</td>
+                            <td>R$ {{ item.taxa_adm }}</td>
+                            <td>R$ {{ item.despesas_extras }}</td>
+                            <td class="{% if item.valor_liquido < 0 %}negativo{% endif %}">R$ {{ item.valor_liquido }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="total-final">
+                        <td colspan="6" style="text-align: right;">Total:</td>
+                        <td class="{% if dados.total < 0 %}negativo{% endif %}">R$ {{ dados.total|floatformat:2 }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+
+    <form method="post" action="{% url 'marcar_repassado' cliente.id %}" style="margin-bottom: 40px;">
+        {% csrf_token %}
+        <button type="submit" style="
+            padding: 10px 20px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        ">
+            Marcar como Repassado
+        </button>
+    </form>
+
+        {% endfor %}
+    {% else %}
+        <p>Nenhum repasse disponível no momento.</p>
+    {% endif %}
+</div>
+</body>
+</html>

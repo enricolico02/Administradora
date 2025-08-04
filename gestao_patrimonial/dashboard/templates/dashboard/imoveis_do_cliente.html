@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Imóveis do Cliente</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #0a3d62;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .container {
+            padding: 30px;
+            max-width: 1000px;
+            margin: auto;
+            background-color: white;
+            border-radius: 8px;
+        }
+
+        .btn-voltar {
+            background-color: #0a3d62;
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .btn-voltar:hover {
+            background-color: #074074;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th, table td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        table th {
+            background-color: #0a3d62;
+            color: white;
+        }
+
+        a.link-id {
+            color: #0a3d62;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        a.link-id:hover {
+            text-decoration: underline;
+        }
+
+        .cliente-info {
+            margin-bottom: 30px;
+            background-color: #eef1f5;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .cliente-info p {
+            margin: 6px 0;
+        }
+    </style>
+</head>
+<body>
+{% load extras %}
+
+<header>
+    <h1>Imóveis de {{ cliente.nome }}</h1>
+</header>
+
+<div class="container">
+
+    <a href="{% url 'lista_clientes' %}" class="btn-voltar">← Voltar para clientes</a>
+
+    <div class="cliente-info">
+        <h2>Informações do Cliente</h2>
+        <p><strong>Nome:</strong> {{ cliente.nome }}</p>
+        <p><strong>RG:</strong> {{ cliente.rg }}</p>
+        <p><strong>CPF:</strong> {{ cliente.cpf }}</p>
+        <p><strong>Profissão:</strong> {{ cliente.profissao }}</p>
+        <p><strong>Estado Civil:</strong> {{ cliente.estado_civil }}</p>
+        <p><strong>Email:</strong> {{ cliente.email }}</p>
+        <p><strong>Telefone:</strong> {{ cliente.telefone }}</p>
+        <p><strong>Chave PIX:</strong> {{ cliente.chave_pix }}</p>
+        <p><strong>Banco:</strong> {{ cliente.banco }}</p>
+        <p><strong>Agência:</strong> {{ cliente.agencia }}</p>
+        <p><strong>Conta Corrente:</strong> {{ cliente.conta_corrente }}</p>
+    </div>
+
+    <a href="{% url 'adicionar_imovel' cliente.id %}" class="btn-voltar" style="margin-bottom: 30px;">
+        + Adicionar Imóvel para {{ cliente.nome }}
+    </a>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Tipo</th>
+                <th>Endereço</th>
+                <th>Valor do Aluguel</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for imovel in imoveis %}
+            <tr>
+                <td>
+                    <a href="{% url 'detalhes_imovel' imovel.id %}" class="link-id">
+                        {{ imovel.id }}
+                    </a>
+                </td>
+                <td>{{ imovel.get_tipo_display }}</td>
+                <td>{{ imovel.endereco }}</td>
+                <td>
+                    {% if contratos_por_imovel|get_item:imovel.id %}
+                        R$ {{ contratos_por_imovel|get_item:imovel.id }}
+                    {% else %}
+                        ---
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">Nenhum imóvel cadastrado para este cliente.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+</body>
+</html>

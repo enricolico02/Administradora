@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Histórico de Repasses</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: #0a3d62;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            padding: 30px;
+            max-width: 1100px;
+            margin: auto;
+            background-color: white;
+            border-radius: 8px;
+        }
+        .btn-voltar {
+            background-color: #0a3d62;
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 30px;
+        }
+        .btn-voltar:hover {
+            background-color: #074074;
+        }
+        h2 {
+            color: #0a3d62;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 40px;
+        }
+        table th, table td {
+            padding: 10px;
+            border-bottom: 1px solid #ccc;
+            text-align: left;
+        }
+        table th {
+            background-color: #0a3d62;
+            color: white;
+        }
+        table tbody tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Histórico de Repasses</h1>
+</header>
+
+<div class="container">
+    <a href="{% url 'painel' %}" class="btn-voltar">← Voltar ao painel</a>
+    <a href="{% url 'repasse_clientes' %}" class="btn-voltar">← Voltar a Repasses Pendentes</a>
+    <a href="{% url 'historico_repasses_pdf' %}" class="btn-voltar" style="margin-left: 10px;">⬇️ Gerar PDF</a>
+
+    {% if cobrancas_repassadas %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Imóvel</th>
+                    <th>Contrato</th>
+                    <th>Mês/Ano</th>
+                    <th>Valor</th>
+                    <th>Data do Repasse</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cobranca in cobrancas_repassadas %}
+                    <tr>
+                        <td>{{ cobranca.contrato.imovel.cliente.nome }}</td>
+                        <td>{{ cobranca.contrato.imovel }}</td>
+                        <td>#{{ cobranca.contrato.id }}</td>
+                        <td>{{ cobranca.mes }}/{{ cobranca.ano }}</td>
+                        <td>R$ {{ cobranca.valor }}</td>
+                        <td>{{ cobranca.data_repassado }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>Nenhum repasse realizado até o momento.</p>
+    {% endif %}
+</div>
+</body>
+</html>

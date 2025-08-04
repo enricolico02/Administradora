@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Painel Principal</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: #0a3d62;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+        }
+        .logout {
+            text-align: right;
+            margin: 10px 20px 0 0;
+        }
+        .logout a {
+            color: #0a3d62;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .logout a:hover {
+            text-decoration: underline;
+        }
+        .navbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .navbar a button {
+            background-color: #0a3d62;
+            border: none;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .navbar a button:hover {
+            background-color: #074074;
+        }
+        .stats {
+            margin-bottom: 30px;
+            background-color: #f0f4f8;
+            padding: 15px;
+            border-radius: 6px;
+        }
+        .stats p {
+            margin: 6px 0;
+        }
+        h2 {
+            color: #0a3d62;
+            margin-bottom: 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        table th, table td {
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+        table th {
+            background-color: #0a3d62;
+            color: white;
+        }
+        .links a, a.link-id {
+            color: #0a3d62;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .links a:hover, a.link-id:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📊 Painel de Administração</h1>
+</header>
+
+<div class="logout">
+    <a href="{% url 'logout' %}">Sair</a>
+</div>
+
+<!-- Botões do topo -->
+<div style="display: flex; justify-content: center; gap: 20px; margin-bottom: 30px;">
+    <form method="post" action="{% url 'reajustar_alugueis' %}">
+        {% csrf_token %}
+        <button style="background-color: #0a3d62; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold;">
+            🔁 Reajustar Aluguéis (aniversário hoje)
+        </button>
+    </form>
+
+    <form method="post" action="{% url 'desfazer_reajuste_hoje' %}">
+        {% csrf_token %}
+        <button style="background-color: #d9534f; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold;">
+            ❌ Desfazer Reajuste de Hoje
+        </button>
+    </form>
+
+    <form method="post" action="{% url 'gerar_cobrancas' %}">
+        {% csrf_token %}
+        <button style="background-color: #0a3d62; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold; margin-bottom: 10px;">
+            📅 Gerar Cobranças do Mês
+        </button>
+    </form>
+
+    <form method="post" action="{% url 'atualizar_cobrancas' %}">
+        {% csrf_token %}
+        <button style="background-color: #0a3d62; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold; margin-bottom: 20px;">
+            🔄 Atualizar Status das Cobranças
+        </button>
+    </form>
+</div>
+
+<div class="container">
+
+    {% if messages %}
+        <ul style="list-style: none; padding: 0;">
+            {% for message in messages %}
+                <li style="background: #d9edf7; color: #31708f; padding: 10px; margin-bottom: 10px; border-radius: 4px;">
+                    {{ message }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <div class="navbar">
+        <a href="{% url 'lista_clientes' %}"><button>👤 Proprietários</button></a>
+        <a href="{% url 'lista_inquilinos' %}"><button>👤 Locatários</button></a>
+        <a href="{% url 'lista_imoveis' %}"><button>🏠 Imóveis</button></a>
+        <a href="{% url 'lista_contratos' %}"><button>🏢 Contratos</button></a>
+        <a href="{% url 'repasse_clientes' %}"><button>💰 Repasses</button></a>
+        <a href="{% url 'atualizar_indices' %}"><button>📈 Índices</button></a>
+    </div>
+
+   <div class="stats">
+        <p><strong>Hoje:</strong> {{ hoje }}</p>
+        <p><strong>Receita mensal:</strong> R$ {{ receita_mensal }}</p>
+        <p><strong>Total de clientes:</strong> {{ total_clientes }}</p>
+        <p><strong>Total de imóveis:</strong> {{ total_imoveis }}</p>
+    </div>
+
+    <h2>📅 Aluguéis vencendo em até 7 dias</h2>
+
+    {% if contratos_vencendo %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Contrato</th>
+                    <th>Data de Vencimento</th>
+                    <th>Contato</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in contratos_vencendo %}
+                    <tr>
+                        <td><a href="{% url 'detalhes_contrato' item.contrato.id %}" class="link-id">#{{ item.contrato.id }}</a></td>
+                        <td>{{ item.contrato }}</td>
+                        <td>{{ item.vencimento }}</td>
+                        <td class="links">
+                            <a href="{{ item.link_whatsapp }}" target="_blank">WhatsApp</a>
+                            <a href="{{ item.link_email }}" target="_blank">E-mail</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>Nenhum contrato vencendo nos próximos 7 dias.</p>
+    {% endif %}
+
+    <h2>💼 Situação das Cobranças do Mês</h2>
+
+    {% for status, cobrancas in status_cobrancas.items %}
+        <h3>
+            {% if status == 'pendente' %}⚠️ Pendentes{% elif status == 'atrasado' %}❗ Atrasados{% elif status == 'pago' %}✅ Pagos{% endif %}
+        </h3>
+
+        {% if cobrancas %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Contrato</th>
+                        <th>Locatário</th>
+                        <th>Valor</th>
+                        <th>Status</th>
+                        <th>Vencimento</th>
+                        <th>Pagamento</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cobranca in cobrancas %}
+                        <tr>
+                            <td><a href="{% url 'detalhes_contrato' cobranca.contrato.id %}" class="link-id">#{{ cobranca.contrato.id }}</a></td>
+                            <td>{{ cobranca.contrato }}</td>
+                            <td>{{ cobranca.inquilino }}</td>
+                            <td>
+                                R$ {{ cobranca.valor }}
+                                {% if cobranca.status == 'ATRASADO' %}
+                                    {% if cobranca.aplicar_multa %}<span style="color: red; font-weight: bold;">(+multa)</span>
+                                    {% elif cobranca.valor == cobranca.contrato.valor_aluguel %}
+                                        <form method="post" action="{% url 'aplicar_multa' cobranca.id %}" style="margin-top: 5px;">
+                                            {% csrf_token %}
+                                            <button type="submit" style="background-color: #d9534f; color: white; padding: 4px 10px; font-size: 12px; border: none; border-radius: 4px;">
+                                                💥 Aplicar Multa
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                            <td>{{ cobranca.status }}</td>
+                            <td>{{ cobranca.vencimento }}</td>
+                            <td>
+                                {% if cobranca.data_pagamento %}{{ cobranca.data_pagamento }}
+                                {% elif cobranca.status != 'PAGO' %}
+                                    <form method="post" action="{% url 'marcar_cobranca_paga' cobranca.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" style="background-color: #0a3d62; color: white; border: none; padding: 6px 12px; border-radius: 5px;">✔️ Marcar como Pago</button>
+                                    </form>
+                                {% else %}---{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>Nenhuma cobrança {{ status }} encontrada.</p>
+        {% endif %}
+    {% endfor %}
+
+    <h2>📆 Contratos Prestes a Vencer (em até 30 dias)</h2>
+
+    {% if contratos_a_vencer %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Proprietário</th>
+                    <th>Locatário</th>
+                    <th>Imóvel</th>
+                    <th>Data de Fim</th>
+                    <th>Faltam</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in contratos_a_vencer %}
+                    <tr {% if item.dias_restantes <= 7 %}style="background-color: #ffe5e5;"{% endif %}>
+                        <td><a href="{% url 'detalhes_contrato' item.contrato.id %}" class="link-id">#{{ item.contrato.id }}</a></td>
+                        <td>{{ item.contrato.cliente.nome }}</td>
+                        <td>{{ item.contrato.inquilino.nome }}</td>
+                        <td>{{ item.contrato.imovel.endereco }}</td>
+                        <td>{{ item.contrato.data_fim }}</td>
+                        <td>{{ item.dias_restantes }} dias</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>Não há contratos vencendo nos próximos 30 dias.</p>
+    {% endif %}
+
+</div>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Detalhes do Contrato</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+        }
+        header {
+            background-color: #0a3d62;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+        }
+        h2 {
+            color: #0a3d62;
+            margin-bottom: 20px;
+        }
+        p {
+            margin: 10px 0;
+        }
+        ul {
+            margin: 10px 0 10px 20px;
+        }
+        .btn-voltar {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 16px;
+            background-color: #0a3d62;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+        .btn-voltar:hover {
+            background-color: #074074;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Detalhes do Contrato</h1>
+    </header>
+    <div class="container">
+        <h2>Contrato ID: {{ contrato.id }}</h2>
+        <p><strong>Cliente:</strong> {{ contrato.cliente }}</p>
+        <p><strong>Imóvel:</strong> {{ contrato.imovel }}</p>
+        <p><strong>Inquilino:</strong> {{ contrato.inquilino }}</p>
+        <p><strong>Valor do Aluguel:</strong> R$ {{ contrato.valor_aluguel }}</p>
+        <p><strong>Multa:</strong>
+            {% if contrato.multa %}
+                {{ contrato.multa }}%
+            {% else %}
+                ---
+            {% endif %}
+        </p>
+        <p><strong>Dia de Vencimento:</strong> {{ contrato.dia_vencimento }}</p>
+        <p><strong>Data de Início:</strong> {{ contrato.data_inicio }}</p>
+        <p><strong>Data de Fim:</strong> {{ contrato.data_fim }}</p>
+        <p><strong>Garantias:</strong></p>
+        {% if contrato.garantias %}
+            <ul>
+                {% for garantia in contrato.garantias %}
+                    <li>{{ garantia }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>---</p>
+        {% endif %}
+
+        <a href="{% url 'lista_contratos' %}" class="btn-voltar">← Voltar à lista de contratos</a>
+    </div>
+</body>
+</html>
