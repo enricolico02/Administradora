@@ -93,7 +93,24 @@
         <p><strong>Contribuinte:</strong> {{ imovel.contribuinte }}</p>
         <p><strong>Valor do Condomínio:</strong> R$ {{ imovel.valor_condominio|floatformat:2 }}</p>
         <p><strong>Valor do IPTU:</strong> R$ {{ imovel.valor_iptu|floatformat:2 }}</p>
+        <p><strong>Valor do IPTU (Vaga):</strong> R$ {{ imovel.valor_iptu_vaga|default:"0.00"|floatformat:2 }}</p>
+        <p><strong>Dia do vencimento (Condomínio):</strong> {{ imovel.dia_condominio|default:"-" }}</p>
+        <p><strong>Dia do vencimento (IPTU):</strong> {{ imovel.dia_iptu|default:"-" }}</p>
         <p><strong>Cliente (Proprietário):</strong> {{ imovel.cliente.nome }}</p>
+
+        {% if request.user.is_superuser %}
+        <div style="margin: 12px 0 24px 0;">
+            <a href="{% url 'editar_imovel' imovel.id %}" class="btn-voltar">✏️ Editar imóvel</a>
+            <form method="post" action="{% url 'excluir_imovel' imovel.id %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn-voltar" onclick="return confirm('Tem certeza que deseja excluir este imóvel? Esta ação é irreversível.');">🗑️ Excluir imóvel</button>
+            </form>
+            <form method="post" action="{% url 'gerar_despesas_imovel' imovel.id %}" style="display:inline; margin-left:8px;">
+                {% csrf_token %}
+                <button type="submit" class="btn-voltar">⚙️ Gerar despesas (7 dias úteis)</button>
+            </form>
+        </div>
+        {% endif %}
 
         <h2>📋 Despesas do Imóvel</h2>
 
@@ -111,6 +128,7 @@
                 <thead>
                     <tr>
                         <th>Data</th>
+                        <th>Tipo</th>
                         <th>Descrição</th>
                         <th>Valor</th>
                     </tr>
@@ -119,6 +137,7 @@
                     {% for despesa in despesas %}
                         <tr>
                             <td>{{ despesa.data }}</td>
+                            <td>{{ despesa.get_tipo_display }}</td>
                             <td>{{ despesa.descricao }}</td>
                             <td>R$ {{ despesa.valor|floatformat:2 }}</td>
                         </tr>

@@ -1,5 +1,17 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.views.decorators.http import require_POST, require_http_methods
+from django.shortcuts import render, get_object_or_404, redirect
+from datetime import date, timedelta, datetime
+from calendar import monthrange
+from imoveis.models import Imovel, Despesa
+from contratos.models import Contrato, CobrancaMensal, PagamentoHistorico
+from clientes.models import Cliente
 from django.shortcuts import render, get_object_or_404
 from datetime import date, timedelta, datetime
+from django.contrib.auth.decorators import user_passes_test
+from django.views.decorators.http import require_http_methods
+from calendar import monthrange
 from contratos.models import Contrato
 from clientes.models import Cliente
 from imoveis.models import Imovel
@@ -8,11 +20,71 @@ from django.db.models import Sum
 from contratos.models import CobrancaMensal
 from django.views.decorators.http import require_POST
 from dashboard.utils import gerar_link_whatsapp, gerar_link_email
+
+# Helper para admin
+def eh_admin(user):
+    return user.is_superuser
+
+# ===== GERAR CONTAS A PAGAR GLOBAL (ADMIN) =====
+from calendar import monthrange
+
+# Gera contas a pagar para TODOS os imóveis do mês atual (admin only)
+@login_required
+@user_passes_test(eh_admin)
+@require_POST
+def gerar_contas_pagar_global(request):
+    """
+    Gera despesas (contas a pagar) para o MÊS ATUAL para TODOS os imóveis,
+    com base nos campos do imóvel:
+      - valor_condominio + dia_condominio  => 'CONDOMINIO'
+      - valor_iptu + dia_iptu              => 'IPTU'
+      - valor_iptu_vaga + dia_iptu         => 'IPTU_VAGA' (se houver)
+    Não duplica se já existir (imovel, tipo, data) no mesmo mês.
+    """
+    hoje = date.today()
+    ano = hoje.year
+    mes = hoje.month
+    ultimo = monthrange(ano, mes)[1]
+
+    criadas_total = 0
+
+    def criar(imovel, tipo, valor, dia):
+        nonlocal criadas_total
+        if not valor or valor <= 0 or not dia:
+            return
+        dia = int(dia)
+        dia = min(max(dia, 1), ultimo)
+        dt = date(ano, mes, dia)
+        if not Despesa.objects.filter(imovel=imovel, tipo=tipo, data__year=ano, data__month=mes).exists():
+            Despesa.objects.create(
+                imovel=imovel,
+                descricao=f'{tipo.title().replace("_"," ")} {mes:02d}/{ano}',
+                valor=valor,
+                data=dt,
+                tipo=tipo,
+                pago=False,
+            )
+            criadas_total += 1
+
+    for imovel in Imovel.objects.all():
+        criar(imovel, 'CONDOMINIO', getattr(imovel, 'valor_condominio', 0), getattr(imovel, 'dia_condominio', None))
+        criar(imovel, 'IPTU', getattr(imovel, 'valor_iptu', 0), getattr(imovel, 'dia_iptu', None))
+        valor_iptu_vaga = getattr(imovel, 'valor_iptu_vaga', None)
+        if valor_iptu_vaga:
+            criar(imovel, 'IPTU_VAGA', valor_iptu_vaga, getattr(imovel, 'dia_iptu', None))
+
+    if criadas_total:
+        messages.success(request, f'{criadas_total} conta(s) a pagar gerada(s) para {mes:02d}/{ano}.')
+    else:
+        messages.info(request, 'Nenhuma conta gerada (já existem para este mês ou valores/dias não definidos).')
+
+    return redirect('painel')
 from decimal import Decimal, ROUND_HALF_UP
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
 from imoveis.models import Despesa
-
+from django.utils import timezone
+from contratos.models import PagamentoHistorico
 
 
 
@@ -36,6 +108,19 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from contratos.models import Contrato, CobrancaMensal
 from dashboard.utils import gerar_link_whatsapp, gerar_link_email
+
+# Helper: próximos 7 dias úteis
+def proximos_sete_dias_uteis(inicio=None):
+    """Retorna um set de datas (date) contendo os próximos 7 dias úteis (seg-sex), incluindo hoje."""
+    if inicio is None:
+        inicio = date.today()
+    dias = set()
+    d = inicio
+    while len(dias) < 7:
+        if d.weekday() < 5:  # 0=segunda .. 4=sexta
+            dias.add(d)
+        d += timedelta(days=1)
+    return dias
 
 # PAINEL PRINCIPAL
 @login_required
@@ -155,6 +240,25 @@ def marcar_cobranca_paga(request, cobranca_id):
         cobranca.status = 'PAGO'
         cobranca.data_pagamento = date.today()
         cobranca.save()
+        # --- Registrar no histórico de pagamentos (aluguel) ---
+        try:
+            contrato = cobranca.contrato
+            PagamentoHistorico.objects.create(
+                imovel=contrato.imovel,
+                contrato=contrato,
+                inquilino=contrato.inquilino,
+                proprietario=contrato.cliente,  # proprietário
+                tipo='ALUGUEL',
+                descricao=f'Aluguel {cobranca.mes:02d}/{cobranca.ano}',
+                valor=cobranca.valor,
+                data_vencimento=cobranca.data_vencimento,
+                data_pagamento=cobranca.data_pagamento or timezone.now().date(),
+                marcado_por=request.user if request.user.is_authenticated else None,
+            )
+        except Exception as e:
+            # opcional: troque por logging se preferir
+            print(f'[historico] Falhou ao registrar pagamento no histórico: {e}')
+        # --- fim histórico ---
         messages.success(request, "Cobrança marcada como paga com sucesso.")
     except CobrancaMensal.DoesNotExist:
         messages.error(request, "Cobrança não encontrada.")
@@ -286,6 +390,97 @@ def detalhes_imovel(request, imovel_id):
         'form': form,
         'total_despesas': total_despesas,
     })
+
+
+# ====== NOVAS VIEWS: editar, excluir, gerar despesas ======
+
+from django.views.decorators.http import require_POST
+
+@login_required
+@user_passes_test(eh_admin)
+@require_http_methods(["GET", "POST"])
+def editar_imovel(request, imovel_id):
+    imovel = get_object_or_404(Imovel, id=imovel_id)
+    from dashboard.forms import ImovelForm
+    if request.method == 'POST':
+        form = ImovelForm(request.POST, instance=imovel)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Imóvel atualizado com sucesso.")
+            return redirect('detalhes_imovel', imovel_id=imovel.id)
+        else:
+            messages.error(request, "Erro ao atualizar o imóvel. Verifique os dados.")
+    else:
+        form = ImovelForm(instance=imovel)
+    return render(request, 'dashboard/adicionar_imovel.html', {'form': form, 'cliente': imovel.cliente, 'editar': True, 'imovel': imovel})
+
+@login_required
+@user_passes_test(eh_admin)
+@require_POST
+def excluir_imovel(request, imovel_id):
+    imovel = get_object_or_404(Imovel, id=imovel_id)
+    cliente_id = imovel.cliente.id
+    imovel.delete()
+    messages.success(request, "Imóvel excluído com sucesso.")
+    return redirect('imoveis_do_cliente', cliente_id=cliente_id)
+
+
+@login_required
+@user_passes_test(eh_admin)
+@require_POST
+def gerar_despesas_imovel(request, imovel_id):
+    imovel = get_object_or_404(Imovel, id=imovel_id)
+
+    janela = proximos_sete_dias_uteis(date.today())
+    criadas = 0
+
+    def criar_se_nao_existe(tipo, valor, dia_do_mes):
+        nonlocal criadas
+        if not dia_do_mes or valor is None:
+            return
+        # Calcula a(s) possível(is) data(s) alvo na janela (pode cruzar mês)
+        candidatos = set()
+        for ref in sorted(janela):
+            ano = ref.year
+            mes = ref.month
+            # Ajusta dia inválido para último dia do mês
+            ultimo = monthrange(ano, mes)[1]
+            dia = min(int(dia_do_mes), ultimo)
+            candidatos.add(date(ano, mes, dia))
+        # Para cada candidato dentro da janela, cria se não existir para mesmo mês/ano
+        for dt in sorted(candidatos):
+            if dt in janela:
+                existe = Despesa.objects.filter(
+                    imovel=imovel, tipo=tipo, data__year=dt.year, data__month=dt.month
+                ).exists()
+                if not existe and (valor or 0) > 0:
+                    Despesa.objects.create(
+                        imovel=imovel,
+                        descricao=f'{tipo.title().replace("_", " ")} {dt.month:02d}/{dt.year}',
+                        valor=valor,
+                        data=dt,
+                        tipo=tipo
+                    )
+                    criadas += 1
+
+    # Condomínio
+    if getattr(imovel, 'valor_condominio', None) is not None:
+        criar_se_nao_existe('CONDOMINIO', imovel.valor_condominio, getattr(imovel, 'dia_condominio', None))
+
+    # IPTU (unidade)
+    if getattr(imovel, 'valor_iptu', None) is not None:
+        criar_se_nao_existe('IPTU', imovel.valor_iptu, getattr(imovel, 'dia_iptu', None))
+
+    # IPTU da VAGA (se informado)
+    if getattr(imovel, 'valor_iptu_vaga', None):
+        criar_se_nao_existe('IPTU_VAGA', imovel.valor_iptu_vaga, getattr(imovel, 'dia_iptu', None))
+
+    if criadas:
+        messages.success(request, f"{criadas} despesa(s) gerada(s) para os próximos 7 dias úteis.")
+    else:
+        messages.info(request, "Nenhuma despesa gerada (pode já existir para o mês ou valores/datas não definidos).")
+
+    return redirect('detalhes_imovel', imovel_id=imovel.id)
 
 
 #REPASSE - PROPRIETARIOS
@@ -786,3 +981,58 @@ from django.shortcuts import redirect, render
 def logout_view(request):
     logout(request)
     return render(request, 'dashboard/logout.html')
+from django.contrib.auth.decorators import login_required
+from django.utils.html import escape
+from contratos.models import PagamentoHistorico
+
+@login_required
+def historico_pagamentos(request):
+    rows = []
+    qs = (PagamentoHistorico.objects
+          .select_related('imovel', 'inquilino', 'proprietario', 'contrato', 'marcado_por'))
+
+    for p in qs:
+        rows.append(
+            f"<tr>"
+            f"<td>{escape(p.imovel)}</td>"
+            f"<td>{escape(str(p.inquilino) if p.inquilino else '-')}</td>"
+            f"<td>{escape(str(p.proprietario) if p.proprietario else '-')}</td>"
+            f"<td>{escape(p.data_vencimento.strftime('%d/%m/%Y'))}</td>"
+            f"<td>{escape(p.data_pagamento.strftime('%d/%m/%Y'))}</td>"
+            f"<td>{escape(p.get_tipo_display())}</td>"
+            f"<td>{escape(p.marcado_por.get_username() if p.marcado_por else '-')}</td>"
+            f"</tr>"
+        )
+
+    html = (
+        "<!doctype html>"
+        "<html><head><meta charset='utf-8'>"
+        "<title>Histórico de Pagamentos</title>"
+        "<style>"
+        "body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;padding:24px;}"
+        "table{border-collapse:collapse;width:100%;}"
+        "th,td{border:1px solid #ddd;padding:8px;text-align:left;}"
+        "th{background:#f7f7f7;}"
+        "tr:nth-child(even){background:#fafafa;}"
+        "h1{margin-top:0;margin-bottom:16px;}"
+        "a.btn{display:inline-block;margin-bottom:16px;padding:8px 12px;border:1px solid #ccc;border-radius:6px;text-decoration:none;}"
+        "</style>"
+        "</head><body>"
+        "<h1>Histórico de Pagamentos</h1>"
+        "<a class='btn' href='/dashboard/painel/'>← Voltar ao painel</a>"
+        "<table>"
+        "<thead><tr>"
+        "<th>Imóvel</th>"
+        "<th>Inquilino</th>"
+        "<th>Proprietário</th>"
+        "<th>Vencimento</th>"
+        "<th>Pagamento</th>"
+        "<th>Tipo</th>"
+        "<th>Usuário</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(rows) if rows else '<tr><td colspan=\"7\">Nenhum pagamento registrado ainda.</td></tr>'}</tbody>"
+        "</table>"
+        "</body></html>"
+    )
+    from django.http import HttpResponse
+    return HttpResponse(html)

@@ -31,6 +31,9 @@ urlpatterns = [
     path('inquilinos/', views.lista_inquilinos, name='lista_inquilinos'),
     path('inquilinos/<int:inquilino_id>/', detalhes_inquilino, name='detalhes_inquilino'),
     path('inquilinos/novo/', views.adicionar_inquilino, name='adicionar_inquilino'),
+    path('imoveis/<int:imovel_id>/editar/', views.editar_imovel, name='editar_imovel'),
+    path('imoveis/<int:imovel_id>/excluir/', views.excluir_imovel, name='excluir_imovel'),
+    path('imoveis/<int:imovel_id>/gerar-despesas/', views.gerar_despesas_imovel, name='gerar_despesas_imovel'),
     path('imoveis/', views.lista_imoveis, name='lista_imoveis'),
     path('imoveis/novo/', views.adicionar_imovel, name='adicionar_imovel'),
     path('imoveis/adicionar/<int:cliente_id>/', views.adicionar_imovel, name='adicionar_imovel'),
@@ -39,4 +42,5 @@ urlpatterns = [
     path('desfazer-reajuste-hoje/', views.desfazer_reajuste_hoje, name='desfazer_reajuste_hoje'),
     path('ajax/imoveis-por-cliente/', imoveis_por_cliente, name='imoveis_por_cliente'),
     path('logout/', views.logout_view, name='logout'),
+    path('historico/pagamentos/', views.historico_pagamentos, name='historico_pagamentos'),
 ]

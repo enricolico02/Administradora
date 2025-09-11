@@ -104,7 +104,14 @@ class ImovelForm(forms.ModelForm):
             'estado',
             'valor_condominio',
             'valor_iptu',
+            'valor_iptu_vaga',
+            'dia_condominio',
+            'dia_iptu',
         ]
+        widgets = {
+            'dia_condominio': forms.NumberInput(attrs={'min': 1, 'max': 31, 'placeholder': 'Dia do mês (1-31)'}),
+            'dia_iptu': forms.NumberInput(attrs={'min': 1, 'max': 31, 'placeholder': 'Dia do mês (1-31)'}),
+        }
 
 from django import forms
 from contratos.models import IndiceReajuste

@@ -5,6 +5,7 @@ from inquilinos.models import Inquilino
 from datetime import date
 from django.db import models
 from decimal import Decimal
+from django.conf import settings
 
 
 
@@ -68,3 +69,42 @@ class CobrancaMensal(models.Model):
 
     def __str__(self):
         return f'{self.contrato} - {self.mes}/{self.ano} - {self.status}'
+
+
+# PagamentoHistorico: agora top-level model
+class PagamentoHistorico(models.Model):
+    TIPO_CHOICES = [
+        ('ALUGUEL', 'Aluguel'),
+        ('CONDOMINIO', 'Condomínio'),
+        ('IPTU', 'IPTU'),
+        ('IPTU_VAGA', 'IPTU (Vaga)'),
+    ]
+
+    # Referências principais
+    imovel = models.ForeignKey('imoveis.Imovel', on_delete=models.CASCADE)
+    contrato = models.ForeignKey('contratos.Contrato', on_delete=models.SET_NULL, null=True, blank=True)
+    inquilino = models.ForeignKey('inquilinos.Inquilino', on_delete=models.SET_NULL, null=True, blank=True)
+    proprietario = models.ForeignKey('clientes.Cliente', on_delete=models.SET_NULL, null=True, blank=True)
+
+    # Atributos do pagamento
+    tipo = models.CharField(max_length=12, choices=TIPO_CHOICES)
+    descricao = models.CharField(max_length=255, blank=True)
+    valor = models.DecimalField(max_digits=10, decimal_places=2)
+
+    data_vencimento = models.DateField()
+    data_pagamento = models.DateField()
+
+    # Auditoria
+    marcado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-data_pagamento', '-criado_em']
+        verbose_name = 'Pagamento (Histórico)'
+        verbose_name_plural = 'Pagamentos (Histórico)'
+
+    def __str__(self):
+        base = f'{self.get_tipo_display()} - {self.imovel}'
+        if self.data_pagamento:
+            base += f' pago em {self.data_pagamento}'
+        return base

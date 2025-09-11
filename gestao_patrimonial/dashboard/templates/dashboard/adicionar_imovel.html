@@ -68,14 +68,13 @@
 </head>
 <body>
     <header>
-        <h1>Adicionar Imóvel</h1>
+        <h1>{% if editar %}Editar Imóvel{% else %}Adicionar Imóvel{% endif %}</h1>
     </header>
     <div class="container">
         <a href="{% url 'lista_imoveis' %}" class="btn-voltar">← Voltar à lista de imóveis</a>
-        <h2>Novo Imóvel</h2>
+        <h2>{% if editar %}Editar Imóvel #{{ imovel.id }}{% else %}Novo Imóvel{% endif %}</h2>
         <form method="post">
             {% csrf_token %}
-
 
             <label for="id_cliente">Cliente (Proprietário)</label>
             {{ form.cliente }}
@@ -107,6 +106,14 @@
             <label for="id_valor_iptu">Valor do IPTU</label>
             {{ form.valor_iptu }}
 
+            <label for="id_valor_iptu_vaga">Valor do IPTU (Vaga)</label>
+            {{ form.valor_iptu_vaga }}
+
+            <label for="id_dia_condominio">Dia do vencimento (Condomínio)</label>
+            {{ form.dia_condominio }}
+
+            <label for="id_dia_iptu">Dia do vencimento (IPTU)</label>
+            {{ form.dia_iptu }}
 
             <button type="submit">Salvar Imóvel</button>
         </form>
