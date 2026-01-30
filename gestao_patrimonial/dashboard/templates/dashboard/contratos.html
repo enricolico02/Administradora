@@ -28,7 +28,7 @@
             justify-content: space-between;
             margin-bottom: 20px;
         }
-        .btn-voltar, .btn-adicionar {
+        .btn-voltar, .btn-adicionar, .btn, .btn-primary {
             background-color: #0a3d62;
             color: white;
             padding: 10px 16px;
@@ -36,43 +36,120 @@
             border-radius: 6px;
             text-decoration: none;
             font-weight: bold;
+            display: inline-block;
+            cursor: pointer;
         }
-        .btn-voltar:hover, .btn-adicionar:hover {
+        .btn {
+            background-color: #ffffff;
+            color: #0a3d62;
+            border: 1px solid #0a3d62;
+            padding: 8px 12px;
+            font-weight: 600;
+        }
+        .btn-primary {
+            background-color: #0a3d62;
+            color: #ffffff;
+            border: 1px solid #0a3d62;
+            padding: 8px 12px;
+            font-weight: 600;
+        }
+        .btn-voltar:hover, .btn-adicionar:hover, .btn:hover, .btn-primary:hover {
             background-color: #074074;
+            color: #fff;
+            border-color: #074074;
+        }
+        .badge-danger {
+            color: #b91c1c;
+            font-weight: 700;
+        }
+        .acoes {
+            white-space: nowrap;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        /* Botões compactos na coluna Ações */
+        .acoes .btn,
+        .acoes .btn-primary {
+            padding: 6px 10px;
+            font-size: 12px;
+            line-height: 1.1;
+            border-radius: 4px;
+            border-width: 1.5px;
+        }
+
+        /* Estado padrão e hover dos botões de ação */
+        .acoes .btn {
+            background: #ffffff;
+            color: #0a3d62;
+            border: 1.5px solid #0a3d62;
+        }
+        .acoes .btn:hover {
+            background: #0a3d62;
+            color: #ffffff;
+            border-color: #074074;
+        }
+
+        .acoes .btn-primary {
+            background: #0a3d62;
+            color: #ffffff;
+            border: 1.5px solid #0a3d62;
+        }
+        .acoes .btn-primary:hover {
+            background: #074074;
+            border-color: #074074;
+        }
+
+        /* Coluna Ações mais compacta e centralizada */
+        th.col-acoes, td.col-acoes { width: 120px; text-align: center; }
+        .acoes { white-space: nowrap; display: flex; gap: 6px; align-items: center; justify-content: center; }
+
+        /* Botões só com ícone */
+        .icon-btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 32px; height: 32px; padding: 0; border-radius: 6px;
+            border: 1.5px solid #0a3d62; background: #fff; color: #0a3d62; cursor: pointer;
+        }
+        .icon-btn:hover { background: #0a3d62; color: #fff; border-color: #074074; }
+        .icon-btn svg { width: 16px; height: 16px; display: block; }
+
+        /* Botão primário compacto (quando houver "Renovar") */
+        .icon-btn.primary { background: #0a3d62; color: #fff; }
+        .icon-btn.primary:hover { background: #074074; border-color: #074074; }
+        form.busca {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        form.busca input[type="text"] {
+            flex: 1;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        form.busca button {
+            padding: 8px 14px;
+            background-color: #0a3d62;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
         }
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 20px;
+            margin-top: 6px;
         }
         table th, table td {
             padding: 10px;
             border: 1px solid #ddd;
             text-align: left;
+            vertical-align: middle;
         }
         table th {
             background-color: #0a3d62;
             color: white;
         }
-        form.busca {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-}
-form.busca input[type="text"] {
-    flex: 1;
-    padding: 8px;
-    border-radius: 4px;
-    border: 1px solid #ccc;
-}
-form.busca button {
-    padding: 8px 14px;
-    background-color: #0a3d62;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-}
     </style>
 </head>
 <body>
@@ -87,38 +164,100 @@ form.busca button {
     </div>
 
     <form class="busca" method="get">
-    <input type="text" name="q" placeholder="Buscar por inquilino ou endereço" value="{{ termo_busca }}">
-    <button type="submit">Buscar</button>
-</form>
-
+        <input type="text" name="q" placeholder="Buscar por inquilino ou endereço" value="{{ termo_busca }}">
+        <button type="submit">Buscar</button>
+    </form>
 
     <h2>Lista de Contratos</h2>
     <table>
-        <tr>
-            <th>ID</th>
-            <th>Imóvel</th>
-            <th>Proprietário</th>
-            <th>Locatário</th>
-            <th>Valor do Aluguel</th>
-            <th>Data Início</th>
-            <th>Data Fim</th>
-        </tr>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Imóvel</th>
+                <th>Proprietário</th>
+                <th>Locatário</th>
+                <th>Valor do Aluguel</th>
+                <th>Data Início</th>
+                <th>Data Fim</th>
+                <th>Faltam</th>
+                <th class="col-acoes">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
         {% for contrato in contratos %}
-        <tr>
-<td><a href="{% url 'detalhes_contrato' contrato.id %}">{{ contrato.id }}</a></td>
-            <td>{{ contrato.imovel }}</td>
-            <td>{{ contrato.cliente }}</td>
-            <td>{{ contrato.inquilino }}</td>
-            <td>R$ {{ contrato.valor_aluguel }}</td>
-            <td>{{ contrato.data_inicio }}</td>
-            <td>{{ contrato.data_fim }}</td>
-        </tr>
+            <tr>
+                <td>
+                    <a href="{% url 'detalhes_contrato' contrato.id %}">{{ contrato.id }}</a>
+                </td>
+                <td>{{ contrato.imovel }}</td>
+                <td>{{ contrato.cliente }}</td>
+                <td>{{ contrato.inquilino }}</td>
+                <td><span class="money-br" data-value="{{ contrato.valor_aluguel }}"></span></td>
+                <td>{{ contrato.data_inicio|date:"d/m/Y" }}</td>
+                <td>{{ contrato.data_fim|date:"d/m/Y" }}</td>
+                <td>
+                    {% if contrato.dias_restantes is not None %}
+                        {% if contrato.dias_restantes <= 7 %}
+                            <span class="badge-danger">{{ contrato.dias_restantes }} dia(s)</span>
+                        {% else %}
+                            {{ contrato.dias_restantes }} dia(s)
+                        {% endif %}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td class="acoes col-acoes">
+                    <a class="icon-btn" href="{% url 'detalhes_contrato' contrato.id %}" title="Detalhes" aria-label="Detalhes">
+                        <!-- ícone: 3 barras horizontais -->
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z"/>
+                        </svg>
+                    </a>
+                    <a class="icon-btn" href="{% url 'editar_contrato' contrato.id %}" title="Editar" aria-label="Editar">
+                        <!-- ícone: engrenagem -->
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.6.6 0 0 0 .14-.76l-1.92-3.32a.6.6 0 0 0-.73-.27l-2.39.96c-.5-.39-1.05-.71-1.64-.95l-.36-2.54a.6.6 0 0 0-.6-.51h-3.6a.6.6 0 0 0-.6.51l-.36 2.54c-.59.24-1.14.56-1.64.95l-2.39-.96a.6.6 0 0 0-.73.27L2.69 8.48a.6.6 0 0 0 .14.76L4.86 10.8c-.04.31-.06.62-.06.94s.02.63.06.94l-2.03 1.58a.6.6 0 0 0-.14.76l1.92 3.32c.15.26.47.37.73.27l2.39-.96c.5.39 1.05.71 1.64.95l.36 2.54c.06.29.31.51.6.51h3.6c.29 0 .54-.22.6-.51l.36-2.54c.59-.24 1.14-.56 1.64-.95l2.39.96c.26.1.58-.01.73-.27l1.92-3.32a.6.6 0 0 0-.14-.76L19.14 12.94zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>
+                        </svg>
+                    </a>
+                    {% if contrato.dias_restantes is not None and contrato.dias_restantes <= 7 %}
+                        <a class="icon-btn primary" href="{% url 'editar_contrato' contrato.id %}?renovar=1" title="Renovar contrato" aria-label="Renovar contrato">
+                            <!-- ícone: seta circular (renovar) -->
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M12 5V2L7 7l5 5V9a5 5 0 1 1-4.58 3H5.03A7 7 0 1 0 12 5z"/>
+                            </svg>
+                        </a>
+                    {% endif %}
+                </td>
+            </tr>
         {% empty %}
-        <tr>
-            <td colspan="6">Nenhum contrato cadastrado.</td>
-        </tr>
+            <tr>
+                <td colspan="9">Nenhum contrato cadastrado.</td>
+            </tr>
         {% endfor %}
+        </tbody>
     </table>
 </div>
 </body>
+<script>
+(function(){
+  function formatBR(n){
+    if(n===null||n===undefined||n==='') return '';
+    var v = String(n).trim();
+    // normaliza: aceita entradas com . e ,
+    v = v.replace(/\s/g,'');
+    // se vier no formato brasileiro, troca o separador decimal para . somente no último separador
+    if(/,\d{1,2}$/.test(v)){
+      v = v.replace(/\./g,'').replace(',', '.');
+    }
+    var num = Number(v);
+    if (isNaN(num)) return String(n);
+    var s = num.toFixed(2).replace('.', ',');
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  document.querySelectorAll('.money-br').forEach(function(el){
+    var raw = el.getAttribute('data-value') || el.textContent;
+    el.textContent = 'R$ ' + formatBR(raw);
+  });
+})();
+</script>
 </html>

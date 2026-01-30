@@ -90,7 +90,7 @@
     <div class="container">
         <div class="botoes-superiores">
             <a href="{% url 'painel' %}" class="btn-voltar">← Voltar ao painel</a>
-            <a href="{% url 'adicionar_inquilino' %}" class="btn-adicionar">+ Adicionar Locatário</a>
+            <a href="{% url 'inquilinos:adicionar_inquilino' %}" class="btn-adicionar">+ Adicionar Locatário</a>
         </div>
 
         <form class="busca" method="get">
@@ -107,7 +107,7 @@
             </tr>
             {% for inquilino in inquilinos %}
             <tr>
-                <td><a href="{% url 'detalhes_inquilino' inquilino.id %}" class="nome-link">{{ inquilino.nome }}</a></td>
+                <td><a class="nome-link" href="{% url 'inquilinos:detalhes_inquilino' inquilino.id %}">{{ inquilino.nome }}</a></td>
                 <td>{{ inquilino.email }}</td>
                 <td>{{ inquilino.telefone }}</td>
             </tr>

@@ -119,18 +119,11 @@
             </tr>
             {% for cliente in clientes %}
             <tr>
-<td><a href="{% url 'imoveis_do_cliente' cliente.id %}" style="color: #0a3d62; text-decoration: none; font-weight: bold;">
-                {{ cliente.nome }}
-            </a>
-        </td>
-        <td>{{ cliente.email }}</td>
-        <td>{{ cliente.telefone }}</td>
-        <td>
-            <a href="{% url 'extrato_repasses_cliente' cliente.id %}" class="btn-voltar" style="padding: 6px 10px; font-size: 12px;">
-                🗂️ Extrato PDF
-            </a>
-        </td>
-    </tr>
+                <td><a style="color: #0a3d62; font-weight: bold; text-decoration:none;" href="{% url 'imoveis_do_cliente' cliente.id %}">{{ cliente.nome }}</a></td>
+                <td>{{ cliente.email }}</td>
+                <td>{{ cliente.telefone }}</td>
+                <td><a href="{% url 'extrato_repasses_cliente' cliente.id %}">Ver extrato</a></td>
+            </tr>
     {% empty %}
     <tr>
         <td colspan="4">Nenhum cliente encontrado.</td>

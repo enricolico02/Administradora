@@ -106,7 +106,7 @@
         <p><strong>Conta Corrente:</strong> {{ cliente.conta_corrente }}</p>
     </div>
 
-    <a href="{% url 'adicionar_imovel' cliente.id %}" class="btn-voltar" style="margin-bottom: 30px;">
+    <a href="{% url 'adicionar_imovel' %}?cliente={{ cliente.id }}" class="btn-voltar" style="margin-bottom: 30px;">
         + Adicionar Imóvel para {{ cliente.nome }}
     </a>
 

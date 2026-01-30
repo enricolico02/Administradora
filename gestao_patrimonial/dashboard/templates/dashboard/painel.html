@@ -40,6 +40,7 @@
             flex-wrap: wrap;
             gap: 10px;
             margin-bottom: 20px;
+            justify-content: center;
         }
         .navbar a button {
             background-color: #0a3d62;
@@ -87,6 +88,27 @@
         .links a:hover, a.link-id:hover {
             text-decoration: underline;
         }
+    /* Painel lateral de auditoria (apenas superuser) */
+    .audit-panel {
+        position: fixed;
+        top: 110px;
+        right: 24px;
+        width: 320px;
+        max-height: 70vh;
+        overflow: auto;
+        background: #ffffff;
+        border: 1px solid #e6e9ef;
+        border-radius: 8px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+        padding: 12px 14px;
+        z-index: 10;
+    }
+    .audit-panel h3 { margin: 6px 0 10px; font-size: 16px; color: #0a3d62; }
+    .audit-item { font-size: 13px; line-height: 1.35; padding: 6px 0; border-bottom: 1px dashed #e6e9ef; }
+    .audit-item:last-child { border-bottom: none; }
+    .audit-item .when { color: #666; font-variant-numeric: tabular-nums; margin-right: 6px; }
+    .audit-item .who { font-weight: bold; color: #0a3d62; }
+    .audit-item .what { color: #333; }
     </style>
 </head>
 <body>
@@ -104,37 +126,55 @@
     <form method="post" action="{% url 'reajustar_alugueis' %}">
         {% csrf_token %}
         <button style="background-color: #0a3d62; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold;">
-            🔁 Reajustar Aluguéis (aniversário hoje)
-        </button>
-    </form>
-    <form method="post" action="{% url 'gerar_contas_pagar_global' %}">
-        {% csrf_token %}
-        <button style="background-color: #0a3d62; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold;">
-            🧾 Gerar Contas a Pagar (mês atual)
+            Reajustar Alugueis
         </button>
     </form>
 
     <form method="post" action="{% url 'desfazer_reajuste_hoje' %}">
         {% csrf_token %}
         <button style="background-color: #d9534f; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold;">
-            ❌ Desfazer Reajuste de Hoje
+            Desfazer Ajustes
         </button>
+    </form>
+    <form method="post" action="{% url 'gerar_tudo' %}">
+      {% csrf_token %}
+      <button style="background-color: #0a3d62; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold;">
+        Gerar cobrancas
+      </button>
     </form>
 
-    <form method="post" action="{% url 'gerar_cobrancas' %}">
-        {% csrf_token %}
-        <button style="background-color: #0a3d62; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold; margin-bottom: 10px;">
-            📅 Gerar Cobranças do Mês
+    <a href="{% url 'historico_pagamentos' %}" style="text-decoration:none;">
+        <button style="background-color: #0a3d62; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold;">
+            Historico
         </button>
-    </form>
-
-    <form method="post" action="{% url 'atualizar_cobrancas' %}">
-        {% csrf_token %}
-        <button style="background-color: #0a3d62; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold; margin-bottom: 20px;">
-            🔄 Atualizar Status das Cobranças
+    </a>
+    <a href="{% url 'relatorios' %}" style="text-decoration:none;">
+        <button style="background-color: #0a3d62; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold;">
+            Relatorio
         </button>
-    </form>
+    </a>
 </div>
+
+{% if user.is_superuser %}
+<div class="audit-panel">
+    <h3>Atividades de hoje</h3>
+    {% if audit_logs %}
+        {% for ev in audit_logs %}
+            <div class="audit-item">
+                <span class="when">{{ ev.created_at|time:"H:i" }}</span>
+                <span class="who">{{ ev.actor.username }}</span> —
+                <span class="what">{{ ev.get_action_display }}</span>
+                {% if ev.message %}<div>{{ ev.message }}</div>{% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="audit-item">
+            <span class="when">{% now "H:i" %}</span>
+            <span class="what">Sem atividades registradas hoje.</span>
+        </div>
+    {% endif %}
+</div>
+{% endif %}
 
 <div class="container">
 
@@ -154,105 +194,17 @@
         <a href="{% url 'lista_imoveis' %}"><button>🏠 Imóveis</button></a>
         <a href="{% url 'lista_contratos' %}"><button>🏢 Contratos</button></a>
         <a href="{% url 'repasse_clientes' %}"><button>💰 Repasses</button></a>
+        <a href="{% url 'tx_adm' %}"><button>🧮 Tx ADM</button></a>
         <a href="{% url 'atualizar_indices' %}"><button>📈 Índices</button></a>
     </div>
 
-   <div class="stats">
+    <div class="stats">
         <p><strong>Hoje:</strong> {{ hoje }}</p>
-        <p><strong>Receita mensal:</strong> R$ {{ receita_mensal }}</p>
+        <p><strong>Receita mensal:</strong> R$ {{ receita_mensal_fmt }}</p>
         <p><strong>Total de clientes:</strong> {{ total_clientes }}</p>
         <p><strong>Total de imóveis:</strong> {{ total_imoveis }}</p>
     </div>
 
-    <h2>📅 Aluguéis vencendo em até 7 dias</h2>
-
-    {% if contratos_vencendo %}
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Contrato</th>
-                    <th>Data de Vencimento</th>
-                    <th>Contato</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in contratos_vencendo %}
-                    <tr>
-                        <td><a href="{% url 'detalhes_contrato' item.contrato.id %}" class="link-id">#{{ item.contrato.id }}</a></td>
-                        <td>{{ item.contrato }}</td>
-                        <td>{{ item.vencimento }}</td>
-                        <td class="links">
-                            <a href="{{ item.link_whatsapp }}" target="_blank">WhatsApp</a>
-                            <a href="{{ item.link_email }}" target="_blank">E-mail</a>
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p>Nenhum contrato vencendo nos próximos 7 dias.</p>
-    {% endif %}
-
-    <h2>💼 Situação das Cobranças do Mês</h2>
-
-    {% for status, cobrancas in status_cobrancas.items %}
-        <h3>
-            {% if status == 'pendente' %}⚠️ Pendentes{% elif status == 'atrasado' %}❗ Atrasados{% elif status == 'pago' %}✅ Pagos{% endif %}
-        </h3>
-
-        {% if cobrancas %}
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Contrato</th>
-                        <th>Locatário</th>
-                        <th>Valor</th>
-                        <th>Status</th>
-                        <th>Vencimento</th>
-                        <th>Pagamento</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for cobranca in cobrancas %}
-                        <tr>
-                            <td><a href="{% url 'detalhes_contrato' cobranca.contrato.id %}" class="link-id">#{{ cobranca.contrato.id }}</a></td>
-                            <td>{{ cobranca.contrato }}</td>
-                            <td>{{ cobranca.inquilino }}</td>
-                            <td>
-                                R$ {{ cobranca.valor }}
-                                {% if cobranca.status == 'ATRASADO' %}
-                                    {% if cobranca.aplicar_multa %}<span style="color: red; font-weight: bold;">(+multa)</span>
-                                    {% elif cobranca.valor == cobranca.contrato.valor_aluguel %}
-                                        <form method="post" action="{% url 'aplicar_multa' cobranca.id %}" style="margin-top: 5px;">
-                                            {% csrf_token %}
-                                            <button type="submit" style="background-color: #d9534f; color: white; padding: 4px 10px; font-size: 12px; border: none; border-radius: 4px;">
-                                                💥 Aplicar Multa
-                                            </button>
-                                        </form>
-                                    {% endif %}
-                                {% endif %}
-                            </td>
-                            <td>{{ cobranca.status }}</td>
-                            <td>{{ cobranca.vencimento }}</td>
-                            <td>
-                                {% if cobranca.data_pagamento %}{{ cobranca.data_pagamento }}
-                                {% elif cobranca.status != 'PAGO' %}
-                                    <form method="post" action="{% url 'marcar_cobranca_paga' cobranca.id %}">
-                                        {% csrf_token %}
-                                        <button type="submit" style="background-color: #0a3d62; color: white; border: none; padding: 6px 12px; border-radius: 5px;">✔️ Marcar como Pago</button>
-                                    </form>
-                                {% else %}---{% endif %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        {% else %}
-            <p>Nenhuma cobrança {{ status }} encontrada.</p>
-        {% endif %}
-    {% endfor %}
 
     <h2>📆 Contratos Prestes a Vencer (em até 30 dias)</h2>
 
@@ -284,6 +236,7 @@
     {% else %}
         <p>Não há contratos vencendo nos próximos 30 dias.</p>
     {% endif %}
+
 
 </div>
 </body>

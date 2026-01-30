@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Relatórios</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f4f6f9; margin:0; }
+    .btn {
+      background:#0a3d62;
+      color:#fff;
+      padding:6px 12px;
+      border:none;
+      border-radius:6px;
+      text-decoration:none;
+      font-weight:600;
+      cursor:pointer;
+      line-height:1;
+      display:inline-block;
+    }
+    .btn:hover { background:#083656; }
+    .btn--outline {
+      background:#fff;
+      color:#0a3d62;
+      border:1px solid #0a3d62;
+    }
+    .btn--quiet {
+      background:#eef1f5;
+      color:#0a3d62;
+      border:1px solid #d6dbe3;
+    }
+    .menubar {
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+      margin:16px 0 12px;
+    }
+    header {
+      background:#0a3d62;
+      color:#fff;
+      padding:14px 20px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+    }
+    header h1 {
+      margin:0;
+      font-size:18px;
+      font-weight:700;
+    }
+    .container { max-width:1200px; margin:24px auto; padding:0 16px 24px; }
+    .grid { display:grid; grid-template-columns: repeat(2, 1fr); gap:16px; }
+    .card { background:#fff; border-radius:10px; padding:16px; box-shadow:0 2px 6px rgba(0,0,0,.06); }
+    h2 { margin:0 0 10px; font-size:18px; color:#0a3d62; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { border:1px solid #e6e6e6; padding:8px; font-size:14px; }
+    th { background:#0a3d62; color:#fff; text-align:left; }
+    .muted { color:#666; }
+    /* Semáforo de vencimento (apenas A PAGAR) */
+    .due-5-7 td { background:#e8f5e9; } /* verde pastel suave */
+    .due-2-4 td { background:#fff8e1; } /* amarelo pastel suave */
+    .due-1   td { background:#ffebee; } /* vermelho pastel suave */
+    .due-0   td { background:#ffebee; } /* vermelho pastel (hoje) */
+    .num { text-align:right; white-space:nowrap; }
+    .actions { display:flex; gap:6px; flex-wrap: wrap; }
+    .pill { display:inline-block; padding:3px 8px; background:#eef1f5; border-radius:999px; font-size:12px; color:#333; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Relatórios</h1>
+  <a class="btn btn--outline" href="{% url 'painel' %}">Painel</a>
+</header>
+
+<div class="container">
+
+  <div class="menubar">
+    <form method="post" action="{% url 'reajustar_alugueis' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'relatorios' %}">
+      <button class="btn" type="submit">Reajustar Aluguéis</button>
+    </form>
+
+    <form method="post" action="{% url 'desfazer_reajuste_hoje' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'relatorios' %}">
+      <button class="btn btn--quiet" type="submit">Desfazer Ajustes</button>
+    </form>
+
+    <form method="post" action="{% url 'gerar_tudo' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'relatorios' %}">
+      <button class="btn" type="submit">Gerar Cobranças</button>
+    </form>
+
+    <form method="post" action="{% url 'atualizar_indices' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'relatorios' %}">
+      <button class="btn btn--quiet" type="submit">Atualizar</button>
+    </form>
+
+    <a class="btn btn--outline" href="{% url 'historico_pagamentos' %}">Histórico</a>
+    <a class="btn btn--outline" href="{% url 'relatorios' %}">Relatório</a>
+    <a class="btn btn--outline" href="{% url 'logout' %}">Sair</a>
+  </div>
+
+  <div class="grid">
+    <!-- 1. Aluguéis a pagar (até 7 dias) -->
+    <div class="card">
+      <h2>Aluguéis a pagar (até 7 dias)</h2>
+      {% if alugueis_a_pagar %}
+      <table>
+        <thead>
+          <tr>
+            <th>Inquilino</th>
+            <th>Vencimento</th>
+            <th class="num">Dias</th>
+            <th>Valor</th>
+            <th class="muted">Comunic.</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for c in alugueis_a_pagar %}
+          <tr class="{{ c.classe }}">
+            <td>{{ c.inquilino.nome }}</td>
+            <td>{{ c.vencimento|date:"d/m/Y" }}</td>
+            <td class="num">{% if c.dias == 1 %}1 dia{% else %}{{ c.dias }} dias{% endif %}</td>
+            <td>R$ {{ c.valor }}</td>
+            <td>
+              {% if c.wpp %}<a class="pill" href="{{ c.wpp }}" target="_blank">WhatsApp</a>{% endif %}
+              {% if c.mail %}<a class="pill" href="{{ c.mail }}">E-mail</a>{% endif %}
+            </td>
+            <td class="actions">
+              <form method="post" action="{% url 'marcar_cobranca_paga' c.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'relatorios' %}">
+                <button class="btn" type="submit">Marcar pago</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p class="muted">Nenhum aluguel a vencer nos próximos 7 dias.</p>
+      {% endif %}
+    </div>
+
+    <!-- 2. Contas a pagar (até 7 dias) -->
+    <div class="card">
+      <h2>Contas a pagar (até 7 dias)</h2>
+      {% if contas_a_pagar %}
+      <table>
+        <thead>
+          <tr>
+            <th>Imóvel</th>
+            <th>Tipo</th>
+            <th>Vencimento</th>
+            <th class="num">Dias</th>
+            <th>Valor</th>
+            <th class="muted">Comunic.</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for d in contas_a_pagar %}
+          <tr class="{{ d.classe }}">
+            <td>{{ d.imovel.endereco }}</td>
+            <td>
+              {% if d.tipo == 'CONDOMINIO' %}Condomínio{% elif d.tipo == 'IPTU' %}IPTU{% elif d.tipo == 'IPTU_VAGA' %}IPTU (Vaga){% else %}{{ d.tipo }}{% endif %}
+            </td>
+            <td>{{ d.vencimento|date:"d/m/Y" }}</td>
+            <td class="num">{% if d.dias == 1 %}1 dia{% else %}{{ d.dias }} dias{% endif %}</td>
+            <td>R$ {{ d.valor }}</td>
+            <td>
+              {% if d.wpp %}<a class="pill" href="{{ d.wpp }}" target="_blank">WhatsApp</a>{% endif %}
+              {% if d.mail %}<a class="pill" href="{{ d.mail }}">E-mail</a>{% endif %}
+            </td>
+            <td class="actions">
+              <form method="post" action="{% url 'marcar_despesa_paga' d.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'relatorios' %}">
+                <button class="btn" type="submit">Marcar pago</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p class="muted">Nenhuma conta a vencer nos próximos 7 dias.</p>
+      {% endif %}
+    </div>
+
+    <!-- 3. Aluguéis atrasados -->
+    <div class="card">
+      <h2>Aluguéis atrasados</h2>
+      {% if alugueis_atrasados %}
+      <table>
+        <thead>
+          <tr>
+            <th>Inquilino</th>
+            <th>Vencimento</th>
+            <th>Valor</th>
+            <th class="muted">Comunic.</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for c in alugueis_atrasados %}
+          <tr>
+            <td>{{ c.inquilino.nome }}</td>
+            <td>{{ c.vencimento|date:"d/m/Y" }}</td>
+            <td>R$ {{ c.valor }}</td>
+            <td>
+              {% if c.wpp %}<a class="pill" href="{{ c.wpp }}" target="_blank">WhatsApp</a>{% endif %}
+              {% if c.mail %}<a class="pill" href="{{ c.mail }}">E-mail</a>{% endif %}
+            </td>
+            <td class="actions">
+              <form method="post" action="{% url 'marcar_cobranca_paga' c.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'relatorios' %}">
+                <button class="btn" type="submit">Marcar pago</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p class="muted">Nenhum aluguel atrasado.</p>
+      {% endif %}
+    </div>
+
+    <!-- 4. Contas atrasadas -->
+    <div class="card">
+      <h2>Contas atrasadas</h2>
+      {% if contas_atrasadas %}
+      <table>
+        <thead>
+          <tr>
+            <th>Imóvel</th>
+            <th>Tipo</th>
+            <th>Vencimento</th>
+            <th>Valor</th>
+            <th class="muted">Comunic.</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for d in contas_atrasadas %}
+          <tr>
+            <td>{{ d.imovel.endereco }}</td>
+            <td>
+              {% if d.tipo == 'CONDOMINIO' %}Condomínio{% elif d.tipo == 'IPTU' %}IPTU{% elif d.tipo == 'IPTU_VAGA' %}IPTU (Vaga){% else %}{{ d.tipo }}{% endif %}
+            </td>
+            <td>{{ d.vencimento|date:"d/m/Y" }}</td>
+            <td>R$ {{ d.valor }}</td>
+            <td>
+              {% if d.wpp %}<a class="pill" href="{{ d.wpp }}" target="_blank">WhatsApp</a>{% endif %}
+              {% if d.mail %}<a class="pill" href="{{ d.mail }}">E-mail</a>{% endif %}
+            </td>
+            <td class="actions">
+              <form method="post" action="{% url 'marcar_despesa_paga' d.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'relatorios' %}">
+                <button class="btn" type="submit">Marcar pago</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p class="muted">Nenhuma conta atrasada.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+</body>
+</html>

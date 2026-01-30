@@ -101,8 +101,8 @@
             </tr>
             {% for imovel in imoveis %}
             <tr>
-    <td><a href="{% url 'detalhes_imovel' imovel.id %}">{{ imovel.id }}</a></td>
-    <td>{{ imovel.endereco }}</td>
+    <td>{{ imovel.id }}</td>
+    <td><a style="color:#0a3d62; font-weight:600; text-decoration:none;" href="{% url 'detalhes_imovel' imovel.id %}">{{ imovel.endereco }}</a></td>
     <td>{{ imovel.cliente.nome }}</td>
     <td>{{ imovel.cidade }}</td>
     <td>{{ imovel.estado }}</td>

@@ -10,14 +10,12 @@
             margin: 0;
             padding: 0;
         }
-
         header {
             background-color: #0a3d62;
             color: white;
             padding: 20px;
             text-align: center;
         }
-
         .container {
             max-width: 600px;
             margin: 40px auto;
@@ -26,58 +24,24 @@
             border-radius: 8px;
             box-shadow: 0 0 10px rgba(0,0,0,0.1);
         }
-
-        h2 {
-            color: #0a3d62;
-        }
-
-        form {
-            display: flex;
-            flex-direction: column;
-        }
-
-        label {
-            margin-top: 10px;
-            font-weight: bold;
-        }
-
+        h2 { color: #0a3d62; }
+        form { display: flex; flex-direction: column; }
+        label { margin-top: 10px; font-weight: bold; }
         input, select {
-            padding: 8px;
-            margin-top: 4px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
+            padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 4px;
         }
-
-        .checkbox-group {
-            margin-top: 8px;
-            display: flex;
-            flex-direction: column;
-        }
-
+        .checkbox-group { margin-top: 8px; display: flex; flex-direction: column; }
         button {
-            margin-top: 20px;
-            background-color: #0a3d62;
-            color: white;
-            border: none;
-            padding: 10px;
-            border-radius: 4px;
-            cursor: pointer;
+            margin-top: 20px; background-color: #0a3d62; color: white;
+            border: none; padding: 10px; border-radius: 4px; cursor: pointer;
         }
-
-        button:hover {
-            background-color: #074074;
-        }
-
+        button:hover { background-color: #074074; }
         .btn-voltar {
-            display: inline-block;
-            margin-bottom: 20px;
-            text-decoration: none;
-            background-color: #0a3d62;
-            color: white;
-            padding: 10px 16px;
-            border-radius: 6px;
-            font-weight: bold;
+            display: inline-block; margin-bottom: 20px; text-decoration: none;
+            background-color: #0a3d62; color: white; padding: 10px 16px;
+            border-radius: 6px; font-weight: bold;
         }
+        .hint { font-size: 12px; color: #666; margin-top: 4px; }
     </style>
 </head>
 <body>
@@ -129,38 +93,120 @@
 
         <label for="id_indice_reajuste">Índice de Reajuste</label>
         {{ form.indice_reajuste }}
+        <hr>
+        <h3>Responsáveis pelos Encargos</h3>
+        <p class="hint">
+          Se selecionar <strong>Inquilino</strong> para um encargo, o sistema não gerará despesa a pagar (IPTU/IPTU vaga/Condomínio) para o proprietário.
+        </p>
+
+        <label for="id_pagador_condominio">Condomínio pago por</label>
+        {{ form.pagador_condominio }}
+
+        <label for="id_pagador_iptu">IPTU pago por</label>
+        {{ form.pagador_iptu }}
+
+        <label for="id_pagador_iptu_vaga">IPTU (Vaga) pago por</label>
+        {{ form.pagador_iptu_vaga }}
+
+        <script>
+          // Atualiza rótulos dos selects de pagador para incluir os nomes escolhidos
+          (function(){
+            function qs(id){ return document.getElementById(id); }
+            function getSelectedText(sel){
+              if(!sel) return '';
+              var i = sel.selectedIndex;
+              if(i < 0) return '';
+              var opt = sel.options[i];
+              return opt ? (opt.text || '').trim() : '';
+            }
+            function updatePagadorLabels(){
+              var selCliente   = qs('id_cliente');
+              var selInquilino = qs('id_inquilino');
+              if(!selCliente || !selInquilino) return;
+
+              var nomeCliente   = getSelectedText(selCliente)   || 'Proprietário';
+              var nomeInquilino = getSelectedText(selInquilino) || 'Inquilino';
+
+              ['id_pagador_condominio','id_pagador_iptu','id_pagador_iptu_vaga'].forEach(function(id){
+                var s = qs(id);
+                if(!s || !s.options) return;
+                for (var i = 0; i < s.options.length; i++) {
+                  var opt = s.options[i];
+                  if (!opt || typeof opt.value !== 'string') continue;
+                  var val = opt.value.toUpperCase();
+                  if (val.indexOf('PROPRIET') === 0) {
+                    opt.text = 'Proprietário — ' + nomeCliente;
+                  } else if (val.indexOf('INQUILINO') === 0) {
+                    opt.text = 'Inquilino — ' + nomeInquilino;
+                  }
+                }
+              });
+            }
+
+            // Atualiza quando mudar Cliente/Inquilino
+            document.addEventListener('change', function(e){
+              if (!e.target) return;
+              var id = e.target.id || '';
+              if (id === 'id_cliente' || id === 'id_inquilino') {
+                updatePagadorLabels();
+              }
+            });
+
+            // Inicial (quando o DOM estiver pronto) + fallback imediato
+            if (document.readyState === 'loading') {
+              document.addEventListener('DOMContentLoaded', updatePagadorLabels);
+            } else {
+              updatePagadorLabels();
+            }
+          })();
+        </script>
 
         <button type="submit">Salvar Contrato</button>
     </form>
 </div>
 
-#SCRIPT PARA LISTA IMOVEL
+<!-- SCRIPT PARA LISTA IMÓVEL -->
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const clienteSelect = document.getElementById('id_cliente');
-        const imovelSelect = document.getElementById('id_imovel');
+  document.addEventListener('DOMContentLoaded', function () {
+    const clienteSelect = document.getElementById('id_cliente');
+    const imovelSelect  = document.getElementById('id_imovel');
 
-        clienteSelect.addEventListener('change', function () {
-            const clienteId = this.value;
+    function resetImoveis(placeholder){
+      imovelSelect.innerHTML = '';
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.text  = placeholder || '— selecione um cliente —';
+      imovelSelect.appendChild(opt);
+      imovelSelect.disabled = true;
+    }
 
-            fetch(`/dashboard/ajax/imoveis-por-cliente/?cliente_id=${clienteId}`)
-                .then(response => response.json())
-                .then(data => {
-                    // limpa o select de imóveis
-                    imovelSelect.innerHTML = '';
+    // Estado inicial
+    resetImoveis('— selecione um cliente —');
 
-                    // adiciona opções novas
-                    data.forEach(imovel => {
-                        const option = document.createElement('option');
-                        option.value = imovel.id;
-                        option.text = imovel.endereco;
-                        imovelSelect.appendChild(option);
-                    });
-                });
-        });
+    clienteSelect.addEventListener('change', function () {
+      const clienteId = this.value;
+      if (!clienteId) { resetImoveis('— selecione um cliente —'); return; }
+
+      fetch(`/dashboard/ajax/imoveis-por-cliente/?cliente_id=${clienteId}`)
+        .then(response => response.json())
+        .then(data => {
+          imovelSelect.innerHTML = '';
+          if (!data || !data.length) {
+            resetImoveis('— nenhum imóvel para este cliente —');
+            return;
+          }
+          data.forEach(imovel => {
+            const option = document.createElement('option');
+            option.value = imovel.id;
+            option.text  = imovel.endereco;
+            imovelSelect.appendChild(option);
+          });
+          imovelSelect.disabled = false;
+        })
+        .catch(() => resetImoveis('— erro ao carregar imóveis —'));
     });
+  });
 </script>
-
 
 </body>
 </html>

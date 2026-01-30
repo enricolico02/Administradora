@@ -6,7 +6,11 @@ from datetime import date
 from django.db import models
 from decimal import Decimal
 from django.conf import settings
-
+# depois dos imports, logo no topo do arquivo:
+PAGADOR_CHOICES = [
+    ('PROPRIETARIO', 'Proprietário'),
+    ('INQUILINO', 'Inquilino'),
+]
 
 
 class IndiceReajuste(models.Model):
@@ -28,7 +32,18 @@ class Contrato(models.Model):
         ('IPCA', 'IPCA'),
         ('IGPM', 'IGPM'),
     ]
-
+    pagador_condominio = models.CharField(
+        max_length=20, choices=PAGADOR_CHOICES, default='PROPRIETARIO',
+        help_text='Quem paga o condomínio durante a vigência do contrato.'
+    )
+    pagador_iptu = models.CharField(
+        max_length=20, choices=PAGADOR_CHOICES, default='PROPRIETARIO',
+        help_text='Quem paga o IPTU durante a vigência do contrato.'
+    )
+    pagador_iptu_vaga = models.CharField(
+        max_length=20, choices=PAGADOR_CHOICES, default='PROPRIETARIO',
+        help_text='Quem paga o IPTU da vaga (se houver) durante a vigência do contrato.'
+    )
 
     cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE)
     imovel = models.ForeignKey(Imovel, on_delete=models.CASCADE)

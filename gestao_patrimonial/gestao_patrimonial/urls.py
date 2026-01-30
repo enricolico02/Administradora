@@ -1,12 +1,13 @@
+# gestao_patrimonial/urls.py  (PROJETO)
+# gestao_patrimonial/urls.py  (PROJETO)
+from dashboard.views import login_view
 from django.contrib import admin
 from django.urls import path, include
-from dashboard import views
-
+from django.views.generic import RedirectView
 
 urlpatterns = [
-    path('', views.login_view, name='raiz_para_login'),
-    path('login/', views.login_view, name='login'),
     path('admin/', admin.site.urls),
+    path('login/', login_view, name='login'),
+    path('', RedirectView.as_view(url='/dashboard/', permanent=False)),
     path('dashboard/', include('dashboard.urls')),
-    path('dashboard/gerar-contas-pagar/', views.gerar_contas_pagar_global, name='gerar_contas_pagar_global'),
 ]

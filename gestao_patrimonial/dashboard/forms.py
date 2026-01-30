@@ -4,6 +4,7 @@ from django import forms
 from clientes.models import Cliente
 from contratos.models import Contrato
 from inquilinos.models import Inquilino
+from imoveis.models import Imovel
 
 class ClienteForm(forms.ModelForm):
     class Meta:
@@ -54,30 +55,66 @@ class ContratoForm(forms.ModelForm):
         widget=forms.Select()
     )
 
+    # --- Explicit pagador fields as ChoiceField with default static choices ---
+    PAGADOR_BASE_CHOICES = [
+        ('PROPRIETARIO', 'Proprietário'),
+        ('INQUILINO', 'Inquilino'),
+    ]
+
+    pagador_condominio = forms.ChoiceField(
+        choices=PAGADOR_BASE_CHOICES,
+        label="Condomínio pago por",
+        widget=forms.Select(attrs={'id': 'id_pagador_condominio'}),
+        required=True,
+    )
+
+    pagador_iptu = forms.ChoiceField(
+        choices=PAGADOR_BASE_CHOICES,
+        label="IPTU pago por",
+        widget=forms.Select(attrs={'id': 'id_pagador_iptu'}),
+        required=True,
+    )
+
+    pagador_iptu_vaga = forms.ChoiceField(
+        choices=PAGADOR_BASE_CHOICES,
+        label="IPTU (Vaga) pago por",
+        widget=forms.Select(attrs={'id': 'id_pagador_iptu_vaga'}),
+        required=True,
+    )
+
     class Meta:
         model = Contrato
         fields = [
             'cliente', 'imovel', 'inquilino',
             'valor_aluguel', 'multa', 'dia_vencimento',
-            'data_inicio', 'data_fim', 'garantias', 'indice_reajuste', 'taxa_administracao']
-
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, **kwargs)
-            self.fields['imovel'].queryset = Imovel.objects.none()
-
-            if 'cliente' in self.data:
-                try:
-                    cliente_id = int(self.data.get('cliente'))
-                    self.fields['imovel'].queryset = Imovel.objects.filter(cliente_id=cliente_id)
-                except (ValueError, TypeError):
-                    pass
-            elif self.instance.pk:
-                self.fields['imovel'].queryset = Imovel.objects.filter(cliente=self.instance.cliente)
-
+            'data_inicio', 'data_fim', 'garantias', 'indice_reajuste', 'taxa_administracao',
+            'pagador_condominio', 'pagador_iptu', 'pagador_iptu_vaga',
+        ]
         widgets = {
             'data_inicio': forms.DateInput(attrs={'type': 'date'}),
             'data_fim': forms.DateInput(attrs={'type': 'date'}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['imovel'].queryset = Imovel.objects.none()
+
+        if 'cliente' in self.data:
+            try:
+                cliente_id = int(self.data.get('cliente'))
+                self.fields['imovel'].queryset = Imovel.objects.filter(cliente_id=cliente_id)
+            except (ValueError, TypeError):
+                pass
+        elif self.instance.pk:
+            self.fields['imovel'].queryset = Imovel.objects.filter(cliente=self.instance.cliente)
+        # Iniciais simples para os campos de pagador (sem rótulos dinâmicos)
+        for fname in ['pagador_condominio', 'pagador_iptu', 'pagador_iptu_vaga']:
+            if fname in self.fields:
+                self.fields[fname].initial = (
+                    self.data.get(fname)
+                    or getattr(self.instance, fname, None)
+                    or 'PROPRIETARIO'
+                )
 
 class InquilinoForm(forms.ModelForm):
     class Meta:
@@ -88,7 +125,7 @@ class InquilinoForm(forms.ModelForm):
         ]
 
 
-from imoveis.models import Imovel
+
 
 class ImovelForm(forms.ModelForm):
     class Meta:

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Histórico de Pagamentos</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f4f6f9; margin:0; }
+    header { background:#0a3d62; color:#fff; padding:16px 20px; }
+    .container { max-width:1100px; margin:24px auto; background:#fff; padding:20px; border-radius:8px; }
+    a.btn, button.btn {
+      background:#0a3d62; color:#fff; padding:8px 14px; border:none; border-radius:6px; text-decoration:none; font-weight:bold; cursor:pointer;
+    }
+    a.btn:hover, button.btn:hover { background:#074074; }
+    table { width:100%; border-collapse:collapse; margin-top:14px; }
+    th, td { border:1px solid #ddd; padding:10px; }
+    th { background:#0a3d62; color:#fff; text-align:left; }
+    .toolbar { display:flex; gap:10px; align-items:center; margin-bottom:14px; }
+    .muted { color:#666; font-size: 13px; }
+    #toggle-filtros { cursor: pointer; }
+.filters input, .filters select { padding:8px; border:1px solid #d1d5db; border-radius:6px; }
+  </style>
+</head>
+
+<body>
+<header>
+  <h1>📜 Histórico de Pagamentos</h1>
+</header>
+
+<div class="container">
+  <div class="toolbar">
+    <a href="{% url 'painel' %}" class="btn">← Voltar ao Painel</a>
+    <button class="btn" id="toggle-filtros" type="button" style="margin-left:auto;">Filtros</button>
+  </div>
+<div id="filtros-panel" style="display:none; margin:10px 0 6px; border:1px solid #e5e7eb; border-radius:8px; padding:10px; background:#f9fafb;">
+  <form method="get" class="filters" style="display:grid; grid-template-columns: repeat(6, 1fr); gap:8px;">
+    <input type="date" name="dp_ini" value="{{ dp_ini }}" placeholder="Pagos de">
+    <input type="date" name="dp_fim" value="{{ dp_fim }}" placeholder="Pagos até">
+    <input type="date" name="dia" value="{{ dia_unico }}" placeholder="Dia específico">
+    <input type="text" name="imovel" value="{{ termo_imovel }}" placeholder="Endereço do imóvel">
+
+    <select name="inquilino_id">
+      <option value="">— Inquilino (todos) —</option>
+      {% for iid, nome in inquilinos_opts %}
+        <option value="{{ iid }}" {% if inquilino_id_sel|stringformat:"s" == iid|stringformat:"s" %}selected{% endif %}>{{ nome }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="proprietario_id">
+      <option value="">— Proprietário (todos) —</option>
+      {% for cid, nome in proprietarios_opts %}
+        <option value="{{ cid }}" {% if proprietario_id_sel|stringformat:"s" == cid|stringformat:"s" %}selected{% endif %}>{{ nome }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="tipo">
+      <option value="">— Tipo de despesa (todas) —</option>
+      {% for t in tipos_despesa_opts %}
+        {% if t %}
+          <option value="{{ t }}" {% if tipo_despesa_sel == t %}selected{% endif %}>{{ t|title }}</option>
+        {% endif %}
+      {% endfor %}
+    </select>
+
+    <select name="tipo_registro">
+      <option value="todos" {% if tipo_registro == 'todos' %}selected{% endif %}>Aluguéis + Contas</option>
+      <option value="cobrancas" {% if tipo_registro == 'cobrancas' %}selected{% endif %}>Só Aluguéis</option>
+      <option value="despesas" {% if tipo_registro == 'despesas' %}selected{% endif %}>Só Contas a pagar</option>
+    </select>
+
+    <div style="grid-column: 1 / -1; display:flex; gap:8px; align-items:center;">
+      <button class="btn" type="submit">Aplicar filtros</button>
+      <a class="btn" href="{% url 'historico_pagamentos' %}">Limpar</a>
+    </div>
+  </form>
+</div>
+  {% if messages %}
+    <ul style="list-style:none;padding:0;">
+      {% for message in messages %}
+        <li style="background:#d9edf7;color:#31708f;padding:10px;margin-bottom:10px;border-radius:4px;">
+          {{ message }}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if historicos %}
+    <form method="post" action="{% url 'reverter_historico_bulk' %}">
+      {% csrf_token %}
+      <table>
+        <thead>
+          <tr>
+            <th>
+              <input type="checkbox" id="checkAll" onclick="document.querySelectorAll('.sel').forEach(c=>c.checked=this.checked)">
+            </th>
+            <th>#</th>
+            <th>Imóvel</th>
+            <th>Inquilino</th>
+            <th>Proprietário</th>
+            <th>Tipo</th>
+            <th>Vencimento</th>
+            <th>Pagamento</th>
+            <th>Valor</th>
+            <th>Usuário</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for h in historicos %}
+          <tr>
+            <td><input type="checkbox" class="sel" name="ids" value="{{ h.id }}"></td>
+            <td>{{ h.id }}</td>
+            <td>
+              {% if h.imovel %}{{ h.imovel.endereco }}{% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td>
+              {% if h.inquilino %}{{ h.inquilino.nome }}{% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td>
+              {% if h.proprietario %}{{ h.proprietario.nome }}{% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td>
+              {% if h.tipo == 'ALUGUEL' %}Aluguel
+              {% elif h.tipo == 'CONDOMINIO' %}Condomínio
+              {% elif h.tipo == 'IPTU' %}IPTU
+              {% elif h.tipo == 'IPTU_VAGA' %}IPTU (Vaga)
+              {% else %}{{ h.tipo }}{% endif %}
+            </td>
+            <td>{{ h.data_vencimento|date:"d/m/Y" }}</td>
+            <td>{{ h.data_pagamento|date:"d/m/Y" }}</td>
+            <td>R$ {{ h.valor }}</td>
+            <td>
+              {% if h.marcado_por %}{{ h.marcado_por.username }}{% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td>
+              <form method="post" action="{% url 'reverter_historico_pagamento' h.id %}" onsubmit="return confirm('Reverter este pagamento? Ele voltará a ficar pendente.');">
+                {% csrf_token %}
+                <button class="btn" type="submit">↩️ Reverter</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+
+      <div style="margin-top:10px; display:flex; gap:10px;">
+        <button class="btn" type="submit" onclick="return confirm('Reverter itens selecionados?');">↩️ Reverter Selecionados</button>
+        <button class="btn" type="button" onclick="document.querySelectorAll('.sel').forEach(c=>c.checked=false)">Desmarcar</button>
+      </div>
+    </form>
+  {% else %}
+    <p>Não há pagamentos registrados no histórico ainda.</p>
+  {% endif %}
+</div>
+</body>
+    <script>
+  (function(){
+    var btn = document.getElementById('toggle-filtros');
+    var panel = document.getElementById('filtros-panel');
+    if(btn && panel){
+      if(window.location.search.length > 1){ panel.style.display = 'block'; }
+      btn.addEventListener('click', function(){
+        var showing = panel.style.display !== 'none';
+        panel.style.display = showing ? 'none' : 'block';
+        if(!showing){ panel.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+      });
+    }
+  })();
+  </script>
+</html>

@@ -2,68 +2,20 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Adicionar Imóvel</title>
+    <title>{% if editar %}Editar Imóvel{% else %}Adicionar Imóvel{% endif %}</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f6f9;
-            margin: 0;
-            padding: 0;
-        }
-        header {
-            background-color: #0a3d62;
-            color: white;
-            padding: 20px;
-            text-align: center;
-        }
-        .container {
-            max-width: 600px;
-            margin: 40px auto;
-            background-color: white;
-            padding: 30px;
-            border-radius: 8px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
-        }
-        h2 {
-            color: #0a3d62;
-        }
-        form {
-            display: flex;
-            flex-direction: column;
-        }
-        label {
-            margin-top: 10px;
-            font-weight: bold;
-        }
-        input, select {
-            padding: 8px;
-            margin-top: 4px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-        }
-        button {
-            margin-top: 20px;
-            background-color: #0a3d62;
-            color: white;
-            border: none;
-            padding: 10px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-        button:hover {
-            background-color: #074074;
-        }
-        .btn-voltar {
-            display: inline-block;
-            margin-bottom: 20px;
-            text-decoration: none;
-            background-color: #0a3d62;
-            color: white;
-            padding: 10px 16px;
-            border-radius: 6px;
-            font-weight: bold;
-        }
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 0; }
+        header { background-color: #0a3d62; color: white; padding: 20px; text-align: center; }
+        .container { max-width: 800px; margin: 40px auto; background-color: white; padding: 30px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h2 { color: #0a3d62; }
+        form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; }
+        .full { grid-column: 1 / -1; }
+        label { font-weight: bold; }
+        input, select, textarea { padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 100%; }
+        button { margin-top: 20px; background-color: #0a3d62; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #074074; }
+        .actions { display: flex; gap: 10px; }
+        .btn-voltar { text-decoration: none; background-color: #0a3d62; color: white; padding: 10px 16px; border-radius: 6px; font-weight: bold; display: inline-block; margin-bottom: 20px; }
     </style>
 </head>
 <body>
@@ -72,50 +24,82 @@
     </header>
     <div class="container">
         <a href="{% url 'lista_imoveis' %}" class="btn-voltar">← Voltar à lista de imóveis</a>
-        <h2>{% if editar %}Editar Imóvel #{{ imovel.id }}{% else %}Novo Imóvel{% endif %}</h2>
-        <form method="post">
+        <h2 class="full">{% if editar %}Editar Imóvel #{{ imovel.id }}{% else %}Novo Imóvel{% endif %}</h2>
+        <form method="post" class="full">
             {% csrf_token %}
 
-            <label for="id_cliente">Cliente (Proprietário)</label>
-            {{ form.cliente }}
+            <div>
+                <label for="id_cliente">Cliente (Proprietário)</label>
+                {% if form.cliente %}
+                    {{ form.cliente }}
+                {% elif cliente %}
+                    <input type="text" value="{{ cliente.nome }}" disabled>
+                {% endif %}
+            </div>
 
-            <label for="id_tipo">Tipo</label>
-            {{ form.tipo }}
+            <div>
+                <label for="id_tipo">Tipo</label>
+                {{ form.tipo }}
+            </div>
 
-            <label for="id_matriculas">Matrículas</label>
-            {{ form.matriculas }}
+            <div class="full">
+                <label for="id_endereco">Endereço</label>
+                {{ form.endereco }}
+            </div>
 
-            <label for="id_contribuinte">Contribuinte</label>
-            {{ form.contribuinte }}
+            <div>
+                <label for="id_cep">CEP</label>
+                {{ form.cep }}
+            </div>
 
-            <label for="id_cep">CEP</label>
-            {{ form.cep }}
+            <div>
+                <label for="id_cidade">Cidade</label>
+                {{ form.cidade }}
+            </div>
 
-            <label for="id_endereco">Endereço</label>
-            {{ form.endereco }}
+            <div>
+                <label for="id_estado">Estado</label>
+                {{ form.estado }}
+            </div>
 
-            <label for="id_cidade">Cidade</label>
-            {{ form.cidade }}
+            <div>
+                <label for="id_matriculas">Matrículas</label>
+                {{ form.matriculas }}
+            </div>
 
-            <label for="id_estado">Estado</label>
-            {{ form.estado }}
+            <div>
+                <label for="id_contribuinte">Contribuinte</label>
+                {{ form.contribuinte }}
+            </div>
 
-            <label for="id_valor_condominio">Valor do Condomínio</label>
-            {{ form.valor_condominio }}
+            <div>
+                <label for="id_valor_condominio">Valor do Condomínio</label>
+                {{ form.valor_condominio }}
+            </div>
 
-            <label for="id_valor_iptu">Valor do IPTU</label>
-            {{ form.valor_iptu }}
+            <div>
+                <label for="id_valor_iptu">Valor do IPTU</label>
+                {{ form.valor_iptu }}
+            </div>
 
-            <label for="id_valor_iptu_vaga">Valor do IPTU (Vaga)</label>
-            {{ form.valor_iptu_vaga }}
+            <div>
+                <label for="id_valor_iptu_vaga">Valor do IPTU (Vaga)</label>
+                {{ form.valor_iptu_vaga }}
+            </div>
 
-            <label for="id_dia_condominio">Dia do vencimento (Condomínio)</label>
-            {{ form.dia_condominio }}
+            <div>
+                <label for="id_dia_condominio">Dia do vencimento (Condomínio)</label>
+                {{ form.dia_condominio }}
+            </div>
 
-            <label for="id_dia_iptu">Dia do vencimento (IPTU)</label>
-            {{ form.dia_iptu }}
+            <div>
+                <label for="id_dia_iptu">Dia do vencimento (IPTU)</label>
+                {{ form.dia_iptu }}
+            </div>
 
-            <button type="submit">Salvar Imóvel</button>
+            <div class="actions full">
+                <button type="submit">Salvar Imóvel</button>
+            </div>
         </form>
     </div>
 </body>

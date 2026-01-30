@@ -1,6 +1,7 @@
 from django.db import models
 from clientes.models import Cliente
 
+
 class Imovel(models.Model):
     TIPOS = [
         ('casa', 'Casa'),
